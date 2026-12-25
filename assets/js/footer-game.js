@@ -17,6 +17,8 @@
  *   <script src="assets/js/footer-game.js" defer></script>
  *
  * Das Canvas braucht per CSS: display:block; width:100%; height:104px; touch-action:manipulation; cursor:pointer;
+ * Die Höhe bestimmt die Grösse: ab 100px normal, darunter kompakt (gedacht für 64px,
+ * alles auf zwei Drittel, Linien und Schrift bleiben gleich fein).
  * Farbe: nimmt die CSS-Variable --ink von :root (Fallback #111).
  * Hindernis: data-obstacle auf das Canvas setzen:
  *   "peak"   Zacke in der Hügel-Linie (Standard)
@@ -58,8 +60,8 @@
     retryTouch: 'tap to retry', retryMouse: 'click to retry'
   };
 
-  var STAGE_H = 104;   // Höhe der Stage in px (entspricht Figma)
-  var GROUND_Y = 96;   // y-Position der Grundlinie in der Stage
+  /* Alle Masse gelten für die normale Grösse, beim Zeichnen rechnen X() und Y() um */
+  var GROUND_Y = 96;   // y-Position der Grundlinie
   var COL_W = 28;      // Breite einer Gelände-Spalte in px
   var SHEEP_PX = 3;    // Pixelgrösse Schaf
   var BFLY_PX = 2;     // Pixelgrösse Schmetterling
@@ -100,7 +102,9 @@
     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 
-    var ink = '#111', font = 'monospace', W = 343, dpr = 1;
+    var ink = '#111', font = 'monospace', dpr = 1;
+    /* W = Breite der Welt, pw/ph = Canvas in px, k = Verkleinerung, floorY = Grundlinie in px */
+    var W = 343, pw = 343, ph = 104, k = 1, floorY = 96;
     var mode = 'auto', visible = true, last = 0, t = 0, modeT = 0;
 
     /* Welt: cols = Höhe je Spalte (GAP = Lücke), blocks = Mitte der Hindernisse */
@@ -117,16 +121,16 @@
     /* ---- Welt ---- */
 
     function obstacle() {
-      var k = cv.getAttribute('data-obstacle');
-      return OBSTACLES[k] ? k : 'peak';
+      var kind = cv.getAttribute('data-obstacle');
+      return OBSTACLES[kind] ? kind : 'peak';
     }
 
     function homeX() { return Math.round(mode === 'auto' ? W * 0.3 : Math.max(20, W * 0.12)); }
 
     function jumpTime() {
       if (mode === 'auto') return CONFIG.jumpTime;
-      var k = (speed - CONFIG.playSpeed) / (CONFIG.maxSpeed - CONFIG.playSpeed);
-      return CONFIG.playJumpTime + (CONFIG.fastJumpTime - CONFIG.playJumpTime) * Math.max(0, Math.min(1, k));
+      var f = (speed - CONFIG.playSpeed) / (CONFIG.maxSpeed - CONFIG.playSpeed);
+      return CONFIG.playJumpTime + (CONFIG.fastJumpTime - CONFIG.playJumpTime) * Math.max(0, Math.min(1, f));
     }
 
     function seed() {
@@ -301,7 +305,7 @@
       var tx, ty;
       if (mode === 'auto') {
         /* so weit vor dem Schaf, dass der Text dazwischen Platz hat */
-        var textW = startText().length * 8.4 + 8;
+        var textW = (startText().length * 8.4 + 8) / k;
         tx = Math.min(W - 24, sx + 56 + textW + 6 * Math.sin(t * 1.1));
         ty = 26 + 10 * Math.sin(t * 2.1) + 4 * Math.sin(t * 3.7);
       } else if (swoop) {
@@ -341,6 +345,11 @@
 
     function startText() { return (touch ? TEXT.startTouch : TEXT.startMouse) + '_'; }
 
+    function X(x) { return Math.round(x * k); }
+    function Y(y) { return Math.round(floorY - (GROUND_Y - y) * k); }
+    /* Kleine Pixel (Schmetterling, Blume): auf scharfen Bildschirmen geht auch 1.5 px */
+    function fine() { return k === 1 || dpr < 2 ? BFLY_PX : 1.5; }
+
     function line(pts) {
       ctx.strokeStyle = ink;
       ctx.lineWidth = 1;
@@ -351,24 +360,25 @@
 
     /* Alle Hindernisse sind so fein wie die 1-px-Linie der Hügel */
     function drawBlock(mid) {
-      var kind = obstacle(), o = OBSTACLES[kind], x = Math.round(mid - scroll - o.w / 2), y = GROUND_Y - o.h;
+      var kind = obstacle(), w = OBSTACLES[kind].w * k, h = Math.round(OBSTACLES[kind].h * k);
+      var x = Math.round((mid - scroll) * k - w / 2), y = floorY - h, m = Math.round(w / 2 - 0.5);
       if (kind === 'peak') {
         /* Die Grundlinie knickt kurz nach oben */
-        ctx.clearRect(x, GROUND_Y, o.w, 1);
-        line([[x, GROUND_Y + 0.5], [x + o.w / 2, y], [x + o.w, GROUND_Y + 0.5]]);
+        ctx.clearRect(x, floorY, w, 1);
+        line([[x, floorY + 0.5], [x + w / 2, y], [x + w, floorY + 0.5]]);
       } else if (kind === 'branch') {
-        ctx.fillRect(x + 5, y, 1, o.h);
-        ctx.fillRect(x + 5, y + 4, 6, 1);
-        ctx.fillRect(x, y + 9, 5, 1);
+        ctx.fillRect(x + m, y, 1, h);
+        ctx.fillRect(x + m, y + Math.round(h * 0.25), m + 1, 1);
+        ctx.fillRect(x, y + Math.round(h * 0.56), m, 1);
       } else if (kind === 'slash') {
-        line([[x + 0.5, GROUND_Y], [x + 6, y]]);
-        line([[x + 5.5, GROUND_Y], [x + 11, y]]);
+        line([[x + 0.5, floorY], [x + w * 0.55, y]]);
+        line([[x + w * 0.5, floorY], [x + w, y]]);
       } else if (kind === 'caret') {
         /* blinkt zwischen ganz und halb hoch, damit er immer sichtbar bleibt */
-        var half = !reduced && Math.floor(t * 2.5) % 2 ? o.h / 2 : 0;
-        ctx.fillRect(x, y + half, o.w, o.h - half);
+        var half = !reduced && Math.floor(t * 2.5) % 2 ? Math.round(h / 2) : 0;
+        ctx.fillRect(x, y + half, 2, h - half);
       } else {
-        rows(FLOWER, 2, x, y);
+        rows(FLOWER, fine(), x, floorY - FLOWER.length * fine());
       }
     }
 
@@ -379,7 +389,7 @@
       for (var i = 0; i < n; i++) {
         if (i === n - 1 && !reduced && Math.floor(t * 2) % 2) break;
         var y = trail[Math.min(trail.length - 1, (n - i) * 5)];
-        ctx.fillText(s.charAt(i), Math.round(bx - 6 - (n - i) * 8.4), Math.round(y === undefined ? by : y));
+        ctx.fillText(s.charAt(i), Math.round(bx * k - 6 - (n - i) * 8.4), Math.max(0, Y(y === undefined ? by : y)));
       }
     }
 
@@ -403,34 +413,34 @@
     }
 
     function draw() {
-      ctx.clearRect(0, 0, W, STAGE_H);
+      ctx.clearRect(0, 0, pw, ph);
       ctx.fillStyle = ink;
 
       /* Hügel als 1-px-Umriss, bei Lücken bricht die Linie ab */
       var i0 = Math.floor(scroll / COL_W), prev = colAt((i0 - 1) * COL_W);
       for (var i = i0; ; i++) {
-        var xl = Math.round(i * COL_W - scroll), xr = Math.round((i + 1) * COL_W - scroll);
-        if (xl > W) break;
-        var h = colAt(i * COL_W);
-        if (h !== GAP) ctx.fillRect(xl, GROUND_Y - h, xr - xl, 1);
-        if ((h === GAP) !== (prev === GAP)) ctx.fillRect(xl, GROUND_Y, 1, STAGE_H - GROUND_Y);
-        else if (h !== prev) ctx.fillRect(xl, GROUND_Y - Math.max(h, prev), 1, Math.abs(h - prev) + 1);
+        var xl = X(i * COL_W - scroll), xr = X((i + 1) * COL_W - scroll);
+        if (xl > pw) break;
+        var h = colAt(i * COL_W), y0 = Y(GROUND_Y - h), y1 = Y(GROUND_Y - prev);
+        if (h !== GAP) ctx.fillRect(xl, y0, xr - xl, 1);
+        if ((h === GAP) !== (prev === GAP)) ctx.fillRect(xl, floorY, 1, ph - floorY);
+        else if (h !== prev) ctx.fillRect(xl, Math.min(y0, y1), 1, Math.abs(y0 - y1) + 1);
         prev = h;
       }
       for (i = 0; i < blocks.length; i++) drawBlock(blocks[i]);
 
       /* Schaf, nach einem Sturz auf dem Rücken */
-      var x = Math.round(sx), top = GROUND_Y - Math.round(hy) - 24;
+      var px = SHEEP_PX * k, x = X(sx), top = Y(GROUND_Y - hy) - 8 * px;
       var legs = air || mode === 'over' ? LEGS_AIR : (Math.floor(legT * 5) % 2 ? LEGS_B : LEGS_A);
       if (mode === 'over' && crash === 'block') {
-        rows(legs, SHEEP_PX, x, top);
-        rows(BODY.slice().reverse(), SHEEP_PX, x, top + 6);
+        rows(legs, px, x, top);
+        rows(BODY.slice().reverse(), px, x, top + 2 * px);
       } else {
-        rows(BODY, SHEEP_PX, x, top);
-        rows(legs, SHEEP_PX, x, top + 18);
+        rows(BODY, px, x, top);
+        rows(legs, px, x, top + 6 * px);
       }
 
-      rows(Math.floor(t * 7) % 2 ? BF_HALF : BF_OPEN, BFLY_PX, Math.round(bx), Math.round(by));
+      rows(Math.floor(t * 7) % 2 ? BF_HALF : BF_OPEN, fine(), X(bx), Math.max(0, Y(by)));
 
       /* Texte */
       ctx.font = '14px ' + font;
@@ -438,12 +448,19 @@
       if (mode === 'auto') {
         drawTail();
       } else if (mode === 'play') {
-        if (note) label(note, W, 1, 'right');
+        if (note) label(note, pw, 1, 'right');
       } else {
-        var cx = Math.round(Math.max(W / 2, sx + 110)) - 50;
-        label(TEXT.over, cx, 12, 'left');
-        label(TEXT.best + pad(best), cx, 32, 'left');
-        label(touch ? TEXT.retryTouch : TEXT.retryMouse, cx, 52, 'left', true);
+        var retry = touch ? TEXT.retryTouch : TEXT.retryMouse, cx;
+        if (k < 1) {
+          cx = Math.round(Math.max(pw / 2 - 84, sx * k + 44));
+          label(TEXT.over + ', ' + TEXT.best + pad(best), cx, 2, 'left');
+          label(retry, cx, 20, 'left', true);
+        } else {
+          cx = Math.round(Math.max(pw / 2, sx + 110)) - 50;
+          label(TEXT.over, cx, 12, 'left');
+          label(TEXT.best + pad(best), cx, 32, 'left');
+          label(retry, cx, 52, 'left', true);
+        }
       }
     }
 
@@ -457,10 +474,14 @@
 
     function fit() {
       var r = cv.getBoundingClientRect();
-      W = Math.max(200, Math.round(r.width));
+      pw = Math.max(200, Math.round(r.width));
+      ph = Math.round(r.height) || 104;
+      k = ph >= 100 ? 1 : 2 / 3;
+      floorY = ph - (k === 1 ? 8 : 6);
+      W = pw / k;
       dpr = window.devicePixelRatio || 1;
-      cv.width = Math.round(W * dpr);
-      cv.height = Math.round(STAGE_H * dpr);
+      cv.width = Math.round(pw * dpr);
+      cv.height = Math.round(ph * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.imageSmoothingEnabled = false;
       draw();
