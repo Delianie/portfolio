@@ -20,12 +20,7 @@
  * Die Höhe bestimmt die Grösse: ab 100px normal, darunter kompakt (gedacht für 64px,
  * alles auf zwei Drittel, Linien und Schrift bleiben gleich fein).
  * Farbe: nimmt die CSS-Variable --ink von :root (Fallback #111).
- * Hindernis: data-obstacle auf das Canvas setzen:
- *   "peak"   Zacke in der Hügel-Linie (Standard)
- *   "branch" Ast aus dem Tree
- *   "slash"  // aus dem Menü
- *   "caret"  blinkender Textcursor
- *   "flower" kleine Pixel-Blume
+ * Hindernis: // wie im Menü.
  *
  * Tastatur: Leertaste / Pfeil hoch / Enter, wenn das Canvas Fokus hat. Escape beendet das Spiel.
  * So bleibt das normale Scrollen mit der Leertaste auf der restlichen Seite erhalten.
@@ -76,15 +71,8 @@
   var BF_OPEN = ['XX..X..XX', 'XXX.X.XXX', 'XXXXXXXXX', '.XXXXXXX.', '..XX.XX..', '..X...X..'];
   var BF_HALF = ['....X....', '..X.X.X..', '.XXXXXXX.', '..XXXXX..', '...X.X...', '...X.X...'];
 
-  /* Hindernisse: Breite und Höhe in px */
-  var OBSTACLES = {
-    peak: { w: 13, h: 14 },
-    branch: { w: 11, h: 16 },
-    slash: { w: 11, h: 14 },
-    caret: { w: 2, h: 16 },
-    flower: { w: 10, h: 16 }
-  };
-  var FLOWER = ['.XXX.', 'XX.XX', '.XXX.', '..X..', '..X..', 'X.X..', '.XX..', '..X..'];
+  /* Hindernis //: Breite und Höhe in px */
+  var SLASH = { w: 11, h: 14 };
 
   /* Gelände-Formen: Höhen in px je Spalte. Zwischen den Formen liegen 2-4 flache Spalten. */
   var SHAPES = [[0, 0, 0], [0, 0], [6, 6], [6, 12, 12, 6], [6, 6, 12, 6, 6], [12, 12], [6, 12, 18, 12, 6], [6, 6]];
@@ -119,11 +107,6 @@
     try { best = +localStorage.getItem(BEST_KEY) || 0; } catch (e) { /* ohne Bestwert */ }
 
     /* ---- Welt ---- */
-
-    function obstacle() {
-      var kind = cv.getAttribute('data-obstacle');
-      return OBSTACLES[kind] ? kind : 'peak';
-    }
 
     function homeX() { return Math.round(mode === 'auto' ? W * 0.3 : Math.max(20, W * 0.12)); }
 
@@ -288,9 +271,8 @@
 
       if (mode === 'play') {
         if (hy <= -8) { lose('gap'); return; }
-        var ob = OBSTACLES[obstacle()];
         for (var i = 0; i < blocks.length; i++) {
-          if (x + 33 > blocks[i] - ob.w / 2 && x + 6 < blocks[i] + ob.w / 2 && hy < ob.h - 4) { lose('block'); return; }
+          if (x + 33 > blocks[i] - SLASH.w / 2 && x + 6 < blocks[i] + SLASH.w / 2 && hy < SLASH.h - 4) { lose('block'); return; }
         }
       } else if (hy < -8) { hy = 0; vy = 0; air = falling = false; }
 
@@ -347,7 +329,7 @@
 
     function X(x) { return Math.round(x * k); }
     function Y(y) { return Math.round(floorY - (GROUND_Y - y) * k); }
-    /* Kleine Pixel (Schmetterling, Blume): auf scharfen Bildschirmen geht auch 1.5 px */
+    /* Kleine Pixel (Schmetterling): auf scharfen Bildschirmen geht auch 1.5 px */
     function fine() { return k === 1 || dpr < 2 ? BFLY_PX : 1.5; }
 
     function line(pts) {
@@ -358,28 +340,11 @@
       ctx.stroke();
     }
 
-    /* Alle Hindernisse sind so fein wie die 1-px-Linie der Hügel */
+    /* Das // ist so fein wie die 1-px-Linie der Hügel */
     function drawBlock(mid) {
-      var kind = obstacle(), w = OBSTACLES[kind].w * k, h = Math.round(OBSTACLES[kind].h * k);
-      var x = Math.round((mid - scroll) * k - w / 2), y = floorY - h, m = Math.round(w / 2 - 0.5);
-      if (kind === 'peak') {
-        /* Die Grundlinie knickt kurz nach oben */
-        ctx.clearRect(x, floorY, w, 1);
-        line([[x, floorY + 0.5], [x + w / 2, y], [x + w, floorY + 0.5]]);
-      } else if (kind === 'branch') {
-        ctx.fillRect(x + m, y, 1, h);
-        ctx.fillRect(x + m, y + Math.round(h * 0.25), m + 1, 1);
-        ctx.fillRect(x, y + Math.round(h * 0.56), m, 1);
-      } else if (kind === 'slash') {
-        line([[x + 0.5, floorY], [x + w * 0.55, y]]);
-        line([[x + w * 0.5, floorY], [x + w, y]]);
-      } else if (kind === 'caret') {
-        /* blinkt zwischen ganz und halb hoch, damit er immer sichtbar bleibt */
-        var half = !reduced && Math.floor(t * 2.5) % 2 ? Math.round(h / 2) : 0;
-        ctx.fillRect(x, y + half, 2, h - half);
-      } else {
-        rows(FLOWER, fine(), x, floorY - FLOWER.length * fine());
-      }
+      var w = SLASH.w * k, y = floorY - Math.round(SLASH.h * k), x = Math.round((mid - scroll) * k - w / 2);
+      line([[x + 0.5, floorY], [x + w * 0.55, y]]);
+      line([[x + w * 0.5, floorY], [x + w, y]]);
     }
 
     /* Jeder Buchstabe fliegt die Bahn des Schmetterlings etwas später nach */
