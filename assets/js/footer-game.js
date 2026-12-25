@@ -71,10 +71,11 @@
   var BF_OPEN = ['XX..X..XX', 'XXX.X.XXX', 'XXXXXXXXX', '.XXXXXXX.', '..XX.XX..', '..X...X..'];
   var BF_HALF = ['....X....', '..X.X.X..', '.XXXXXXX.', '..XXXXX..', '...X.X...', '...X.X...'];
 
-  /* Hindernis //: Schrift wie im Tree. w und h = Trefferfläche in px, etwas kleiner
+  /* Hindernis //: Text in FONT. w und h = Trefferfläche in px, etwas kleiner
      als das Zeichen, damit ein knapper Sprung noch zählt */
   var SLASH = { w: 11, h: 9 };
-  var TEXT_PX = 14;    // Schriftgrösse, gleich wie im Tree
+  var FONT = '"Fragment Mono"'; // Schrift im Game, wird auf der Seite über Google Fonts geladen
+  var TEXT_PX = 14;    // Schriftgrösse in px
 
   /* Gelände-Formen: Höhen in px je Spalte. Zwischen den Formen liegen 2-4 flache Spalten. */
   var SHAPES = [[0, 0, 0], [0, 0], [6, 6], [6, 12, 12, 6], [6, 6, 12, 6, 6], [12, 12], [6, 12, 18, 12, 6], [6, 6]];
@@ -92,7 +93,7 @@
     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 
-    var ink = '#111', font = 'monospace', dpr = 1;
+    var ink = '#111', font = 'monospace', charW = 8.4, dpr = 1;
     /* W = Breite der Welt, pw/ph = Canvas in px, k = Verkleinerung, floorY = Grundlinie in px */
     var W = 343, pw = 343, ph = 104, k = 1, floorY = 96;
     var mode = 'auto', visible = true, last = 0, t = 0, modeT = 0;
@@ -319,7 +320,7 @@
       var tx, ty;
       if (mode === 'auto') {
         /* so weit vor dem Schaf, dass der Text dazwischen Platz hat */
-        var textW = (startText().length * 8.4 + 8) / k;
+        var textW = (startText().length * charW + 8) / k;
         tx = Math.min(W - 24, sx + 56 + textW + 6 * Math.sin(t * 1.1));
         ty = 26 + 10 * Math.sin(t * 2.1) + 4 * Math.sin(t * 3.7);
       } else if (swoop) {
@@ -368,7 +369,7 @@
     /* Kleine Pixel (Schmetterling): auf scharfen Bildschirmen geht auch 1.5 px */
     function fine() { return k === 1 || dpr < 2 ? BFLY_PX : 1.5; }
 
-    /* Echter Text in der Schrift des Trees, unten bündig auf der Grundlinie */
+    /* Echter Text, unten bündig auf der Grundlinie */
     function drawBlock(mid) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
@@ -382,7 +383,7 @@
       for (var i = 0; i < n; i++) {
         if (i === n - 1 && !reduced && Math.floor(t * 2) % 2) break;
         var y = trail[Math.min(trail.length - 1, (n - i) * 5)];
-        ctx.fillText(s.charAt(i), Math.round(bx * k - 6 - (n - i) * 8.4), Math.max(0, Y(y === undefined ? by : y)));
+        ctx.fillText(s.charAt(i), Math.round(bx * k - 6 - (n - i) * charW), Math.max(0, Y(y === undefined ? by : y)));
       }
     }
 
@@ -483,8 +484,20 @@
     function readInk() {
       var css = getComputedStyle(root);
       ink = css.getPropertyValue('--ink').trim() || '#111';
-      font = getComputedStyle(cv).fontFamily || 'monospace';
       draw();
+    }
+
+    /* Erst auf FONT wechseln, wenn sie wirklich geladen ist: Safari behält im Canvas
+       sonst die Ersatzschrift, auch nachdem die richtige da ist */
+    function loadFont() {
+      if (!document.fonts || !document.fonts.load) { font = FONT + ', monospace'; return; }
+      document.fonts.load(TEXT_PX + 'px ' + FONT).then(function (found) {
+        if (!found.length || font !== 'monospace') return;
+        font = FONT + ', monospace';
+        ctx.font = TEXT_PX + 'px ' + font;
+        charW = ctx.measureText('0').width;
+        draw();
+      }, function () { /* Ersatzschrift bleibt */ });
     }
 
     /* ---- Bedienung ----
@@ -548,6 +561,8 @@
     butterfly(0);
     showScore();
     readInk();
+    loadFont();
+    window.addEventListener('load', loadFont); /* falls das Stylesheet der Schrift später kommt */
     requestAnimationFrame(frame);
   }
 
