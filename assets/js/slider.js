@@ -1,19 +1,18 @@
-import { loadProjects, SLIDER_IMAGES } from "./data.js";
+import { loadSliderImages } from "./data.js";
 import { SLIDER_LINKS_ENABLED } from "./config.js";
 
-// Slug für Bilder ohne eigenen projectSlug in data.js.
-// Später pro Bild in SLIDER_IMAGES einen echten Slug eintragen.
+// Slug für Bilder, zu denen es (noch) kein Projekt in der Tabelle gibt.
 const DEFAULT_SLUG = "platzhalter";
 
 // Ab so vielen Pixeln Bewegung gilt eine Geste als Ziehen, nicht als Klick.
 const CLICK_MAX_MOVE = 6;
 
 export async function initSlider() {
-    await loadProjects();
+    const images = await loadSliderImages();
     const track = document.getElementById("track");
     if (!track) return;
 
-    renderSlides(SLIDER_IMAGES, track);
+    renderSlides(images, track);
     slider.init(track);
 
     document.addEventListener("languageChanged", () => {
@@ -49,13 +48,8 @@ function renderSlides(images, track) {
             }
 
             const image = document.createElement("img");
-            image.src = sliderImage.src;
-            image.alt = sliderImage.src
-                .split("/")
-                .pop()
-                .replace(/^\d+_[A-D]_/, "")
-                .replace(/\.jpg$/i, "")
-                .replaceAll("-", " ");
+            image.src = encodeURI(sliderImage.src);
+            image.alt = sliderImage.alt;
 
             slide.appendChild(image);
 
