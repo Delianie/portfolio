@@ -3,9 +3,10 @@
  * Mini-Game im Footer: Ein Pixel-Schaf läuft über Hügel und jagt einen Schmetterling.
  *
  * Drei Zustände:
- *   auto  Das Schaf läuft von selbst und springt selbst über Zäune und Lücken.
- *   play  Startet beim Tippen/Klicken. Farben kehren um, das Tempo steigt laufend.
- *         Tippen = Springen. Zaun berührt oder in eine Lücke gefallen = verloren.
+ *   auto  Das Schaf läuft von selbst und springt selbst über Hindernisse und Lücken.
+ *   play  Startet beim Tippen/Klicken, das Tempo steigt laufend.
+ *         Tippen = Springen, gedrückt halten = länger fliegen.
+ *         Hindernis berührt oder in eine Lücke gefallen = verloren.
  *         Schmetterling im Sprung gefangen = Bonuspunkte.
  *   over  Game over mit Bestwert. Tippen = nochmal, sonst läuft nach ein paar
  *         Sekunden wieder «auto».
@@ -16,8 +17,9 @@
  *   <script src="assets/js/footer-game.js" defer></script>
  *
  * Das Canvas braucht per CSS: display:block; width:100%; height:104px; touch-action:manipulation; cursor:pointer;
- * Farben: nimmt die CSS-Variablen --ink und --bg von :root (Fallback #111 / #fff).
- * Ohne Farbwechsel beim Spielen: data-invert="off" auf das Canvas setzen.
+ * Farbe: nimmt die CSS-Variable --ink von :root (Fallback #111).
+ * Hindernis: data-obstacle="cursor" (Terminal-Cursor), "glitch" (Pixelrauschen)
+ * oder "code" (Pixel-Zeichen wie // und {}) auf das Canvas setzen.
  *
  * Tastatur: Leertaste / Pfeil hoch / Enter, wenn das Canvas Fokus hat. Escape beendet das Spiel.
  * So bleibt das normale Scrollen mit der Leertaste auf der restlichen Seite erhalten.
@@ -39,6 +41,8 @@
     levelEvery: 100,    // alle so viele Punkte kommt eine neue Stufe
     playJumpTime: 1.0,  // Sprungdauer beim Start
     fastJumpTime: 0.6,  // Sprungdauer beim höchsten Tempo
+    glide: 0.75,        // gedrückt halten: so viel länger fliegen (Anteil der Sprungdauer)
+    glideFall: 0.12,    // Schwerkraft beim Gleiten (0 = schwebt, 1 = fällt normal)
     catchBonus: 50,     // Punkte für den Schmetterling
     backToAuto: 7       // Sekunden nach Game over, bis das Schaf wieder von selbst läuft
   };
@@ -46,7 +50,7 @@
   /* ---- Texte ---- */
   var TEXT = {
     startTouch: 'tap to play', startMouse: 'click to play',
-    faster: 'faster', over: 'game over', best: 'best ',
+    hint: 'hold to fly', faster: 'faster', over: 'game over', best: 'best ',
     retryTouch: 'tap to retry', retryMouse: 'click to retry'
   };
 
@@ -55,8 +59,6 @@
   var COL_W = 28;      // Breite einer Gelände-Spalte in px
   var SHEEP_PX = 3;    // Pixelgrösse Schaf
   var BFLY_PX = 2;     // Pixelgrösse Schmetterling
-  var FENCE_W = 18;    // Breite eines Zauns in px
-  var FENCE_H = 15;    // Höhe eines Zauns in px
   var GAP = -1;        // Kennzeichen für eine Lücke in den Gelände-Spalten
   var BEST_KEY = 'dn-footer-game-best';
 
@@ -68,7 +70,20 @@
   var BF_OPEN = ['XX..X..XX', 'XXX.X.XXX', 'XXXXXXXXX', '.XXXXXXX.', '..XX.XX..', '..X...X..'];
   var BF_HALF = ['....X....', '..X.X.X..', '.XXXXXXX.', '..XXXXX..', '...X.X...', '...X.X...'];
 
-  var FENCE = ['X....X', 'XXXXXX', 'X....X', 'XXXXXX', 'X....X'];
+  /* Hindernisse: Breite und Höhe in px */
+  var OBSTACLES = {
+    cursor: { w: 12, h: 21 },
+    glitch: { w: 24, h: 18 },
+    code: { w: 21, h: 15 }
+  };
+  /* Zeichenpaare für «code», je 7 x 5 Pixel */
+  var CODE = [
+    ['..X...X', '..X...X', '.X...X.', 'X...X..', 'X...X..'],
+    ['.XX.XX.', '.X...X.', 'X.....X', '.X...X.', '.XX.XX.'],
+    ['X......', '.X.....', '..X....', '.X.....', 'X...XXX'],
+    ['XXX...X', '..X...X', '.XX...X', '.......', '.X....X'],
+    ['XXX.XXX', 'X.....X', 'X.....X', 'X.....X', 'XXX.XXX']
+  ];
 
   /* Gelände-Formen: Höhen in px je Spalte. Zwischen den Formen liegen 2-4 flache Spalten. */
   var SHAPES = [[0, 0, 0], [0, 0], [6, 6], [6, 12, 12, 6], [6, 6, 12, 6, 6], [12, 12], [6, 12, 18, 12, 6], [6, 6]];
@@ -86,20 +101,26 @@
     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 
-    var ink = '#111', paper = '#fff', font = 'monospace', W = 343, dpr = 1;
+    var ink = '#111', font = 'monospace', W = 343, dpr = 1;
     var mode = 'auto', visible = true, last = 0, t = 0, modeT = 0;
 
-    /* Welt: cols = Höhe je Spalte (GAP = Lücke), fences = x-Positionen der Zäune */
-    var cols = [], base = 0, fences = [], scroll = 0;
+    /* Welt: cols = Höhe je Spalte (GAP = Lücke), blocks = Mitte der Hindernisse */
+    var cols = [], base = 0, blocks = [], scroll = 0;
     /* Schaf: sx = Position auf der Stage, hy = Höhe über der Grundlinie */
     var sx = 0, hy = 0, vy = 0, air = false, falling = false, legT = 0, wish = 0, crash = '';
+    var held = false, fuel = 0;
     var speed = CONFIG.speed, dist = 0, bonus = 0, level = 0, best = 0, shown = '';
     /* Schmetterling und kurze Meldungen */
-    var bx = 0, by = 24, swoopIn = 4, swoop = false, note = '', noteT = 0;
+    var bx = 0, by = 24, swoopIn = 4, swoop = false, note = '', noteT = 0, trail = [];
 
     try { best = +localStorage.getItem(BEST_KEY) || 0; } catch (e) { /* ohne Bestwert */ }
 
     /* ---- Welt ---- */
+
+    function obstacle() {
+      var k = cv.getAttribute('data-obstacle');
+      return OBSTACLES[k] ? k : 'cursor';
+    }
 
     function homeX() { return Math.round(mode === 'auto' ? W * 0.3 : Math.max(20, W * 0.12)); }
 
@@ -110,7 +131,7 @@
     }
 
     function seed() {
-      cols = []; fences = []; base = 0; scroll = 0;
+      cols = []; blocks = []; base = 0; scroll = 0;
       for (var i = 0; i < 12; i++) cols.push(0);
       sx = homeX(); hy = 0; vy = 0; air = false; falling = false; wish = 0;
     }
@@ -126,9 +147,9 @@
           cols.push(0);
         }
         cols.push(0, 0);
-        /* Dann ein Hindernis: Zaun oder Lücke */
+        /* Dann ein Hindernis oder eine Lücke */
         if (Math.random() < 0.5) {
-          fences.push((base + cols.length) * COL_W + (COL_W - FENCE_W) / 2);
+          blocks.push((base + cols.length) * COL_W + COL_W / 2);
           cols.push(0);
         } else {
           var n = 2 + (speed >= 170 && Math.random() < 0.5 ? 1 : 0) + (speed >= 270 && Math.random() < 0.5 ? 1 : 0);
@@ -149,14 +170,14 @@
         if (cols[i] === GAP && (base + i) * COL_W < x1) cols[i] = 0;
       }
       while (cols[Math.floor(x1 / COL_W) - base] === GAP) { cols[Math.floor(x1 / COL_W) - base] = 0; x1 += COL_W; }
-      fences = fences.filter(function (x) { return x < x0 - FENCE_W || x > x1; });
+      blocks = blocks.filter(function (x) { return x < x0 - 30 || x > x1; });
     }
 
     /* Mitte des nächsten Hindernisses vor x, für die Automatik */
     function nextHazard(x) {
       var hit = Infinity, i, a;
-      for (i = 0; i < fences.length; i++) {
-        if (fences[i] + FENCE_W / 2 > x) { hit = fences[i] + FENCE_W / 2; break; }
+      for (i = 0; i < blocks.length; i++) {
+        if (blocks[i] > x) { hit = blocks[i]; break; }
       }
       for (i = Math.max(0, Math.floor(x / COL_W) - base); i < cols.length; i++) {
         if (cols[i] === GAP) {
@@ -172,7 +193,10 @@
 
     function setMode(m) {
       mode = m; modeT = 0;
+      held = false;
+      /* Langes Drücken soll auf dem Handy keinen Text markieren */
       root.style.touchAction = m === 'play' ? 'manipulation' : '';
+      root.style.userSelect = root.style.webkitUserSelect = m === 'play' ? 'none' : '';
       cv.style.touchAction = m === 'play' ? 'none' : '';
     }
 
@@ -180,7 +204,8 @@
       var fresh = mode === 'over' || !bx;
       setMode('play');
       speed = CONFIG.playSpeed; dist = 0; bonus = 0; level = 0;
-      swoop = false; swoopIn = 4; note = '';
+      swoop = false; swoopIn = 4;
+      say(TEXT.hint, 2.5);
       if (fresh) { seed(); bx = W + 20; } else clearAhead(speed * 2);
       showScore();
     }
@@ -195,7 +220,7 @@
       crash = how;
       setMode('over');
       note = '';
-      vy = how === 'fence' ? 110 : Math.min(vy, 0);
+      vy = how === 'block' ? 110 : Math.min(vy, 0);
       best = Math.max(best, Math.floor(dist + bonus));
       try { localStorage.setItem(BEST_KEY, best); } catch (e) { /* nicht speichern */ }
     }
@@ -203,10 +228,11 @@
     function jump() {
       if (air || falling && hy < -8) { wish = 0.13; return; }
       air = true; falling = false; wish = 0;
+      fuel = mode === 'play' ? CONFIG.glide * jumpTime() : 0;
       vy = 4 * CONFIG.jumpHeight / jumpTime();
     }
 
-    function say(s) { note = s; noteT = 1.2; }
+    function say(s, sec) { note = s; noteT = sec || 1.2; }
 
     function showScore() {
       if (!scoreEl) return;
@@ -234,14 +260,16 @@
       extend(Math.floor((scroll + W) / COL_W) + 8);
       var drop = Math.floor(scroll / COL_W) - base - 6;
       if (drop >= 8) { cols.splice(0, drop); base += drop; }
-      while (fences.length && fences[0] < scroll - 60) fences.shift();
+      while (blocks.length && blocks[0] < scroll - 60) blocks.shift();
 
       var x = scroll + sx, mid = x + 19, ground = colAt(mid);
       if (mode === 'auto' && !air && nextHazard(mid) - mid <= speed * CONFIG.jumpTime / 2) jump();
 
       var T = jumpTime(), g = 8 * CONFIG.jumpHeight / (T * T);
       if (air || falling) {
-        vy -= g * dt;
+        /* Über dem höchsten Punkt gleitet das Schaf, solange man gedrückt hält */
+        if (air && held && fuel > 0 && vy <= 0) { fuel -= dt; vy -= g * CONFIG.glideFall * dt; }
+        else vy -= g * dt;
         hy += vy * dt;
         /* Knapp verfehlte Kanten (bis 8 px) zählen noch als gelandet */
         if (ground !== GAP && vy < 0 && hy < ground && hy > -8) { hy = ground; vy = 0; air = falling = false; }
@@ -257,8 +285,9 @@
 
       if (mode === 'play') {
         if (hy <= -8) { lose('gap'); return; }
-        for (var i = 0; i < fences.length; i++) {
-          if (x + 33 > fences[i] && x + 6 < fences[i] + FENCE_W && hy < FENCE_H - 4) { lose('fence'); return; }
+        var ob = OBSTACLES[obstacle()];
+        for (var i = 0; i < blocks.length; i++) {
+          if (x + 33 > blocks[i] - ob.w / 2 && x + 6 < blocks[i] + ob.w / 2 && hy < ob.h - 4) { lose('block'); return; }
         }
       } else if (hy < -8) { hy = 0; vy = 0; air = falling = false; }
 
@@ -267,13 +296,15 @@
       showScore();
     }
 
-    /* Automatik: bleibt vor dem Schaf und weicht nach oben aus.
+    /* Automatik: fliegt vor dem Schaf und zieht den Starttext hinter sich her.
        Spiel: flattert rechts und fliegt immer wieder tief am Schaf vorbei. */
     function butterfly(dt) {
       var tx, ty;
       if (mode === 'auto') {
-        tx = sx + 92 + 16 * Math.sin(t * 1.1);
-        ty = Math.max(4, 24 + 6 * Math.sin(t * 1.9) - Math.min(16, Math.max(0, hy) * 0.3));
+        /* so weit vor dem Schaf, dass der Text dazwischen Platz hat */
+        var textW = startText().length * 8.4 + 8;
+        tx = Math.min(W - 24, sx + 56 + textW + 6 * Math.sin(t * 1.1));
+        ty = 26 + 10 * Math.sin(t * 2.1) + 4 * Math.sin(t * 3.7);
       } else if (swoop) {
         bx -= speed * 0.7 * dt;
         by += (40 + 3 * Math.sin(t * 6) - by) * Math.min(1, dt * 4);
@@ -292,20 +323,60 @@
       if (!bx) { bx = tx; by = ty; }
       bx += (tx - bx) * Math.min(1, dt * 3);
       by += (ty - by) * Math.min(1, dt * 5);
+      trail.unshift(by);
+      if (trail.length > 200) trail.pop();
     }
 
     function stepOver(dt) {
       vy -= 420 * dt;
       hy += vy * dt;
-      var floor = crash === 'fence' ? Math.max(0, colAt(scroll + sx + 19)) : -60;
+      var floor = crash === 'block' ? Math.max(0, colAt(scroll + sx + 19)) : -60;
       if (hy < floor) { hy = floor; vy = 0; }
       /* Der Schmetterling setzt sich aufs Schaf (oder schaut in die Lücke) */
       bx += (sx + 10 - bx) * Math.min(1, dt * 2.2);
-      by += ((crash === 'fence' ? GROUND_Y - floor - 37 : 62 + 4 * Math.sin(t * 3)) - by) * Math.min(1, dt * 2.2);
+      by += ((crash === 'block' ? GROUND_Y - floor - 37 : 62 + 4 * Math.sin(t * 3)) - by) * Math.min(1, dt * 2.2);
       if (modeT > CONFIG.backToAuto) toAuto();
     }
 
     /* ---- Zeichnen ---- */
+
+    function startText() { return (touch ? TEXT.startTouch : TEXT.startMouse) + '_'; }
+
+    /* Zufall, der für gleiche Zahlen gleich bleibt */
+    function noise(a, b) { var n = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return n - Math.floor(n); }
+
+    function drawBlock(mid) {
+      var kind = obstacle(), o = OBSTACLES[kind], x = Math.round(mid - scroll - o.w / 2), y = GROUND_Y - o.h, i, j;
+      if (kind === 'cursor') {
+        /* Block-Cursor, blinkt zwischen gefüllt und Rahmen, damit er immer sichtbar bleibt */
+        ctx.fillRect(x, y, o.w, o.h);
+        if (!reduced && Math.floor(t * 2.5) % 2) ctx.clearRect(x + 3, y + 3, o.w - 6, o.h - 6);
+      } else if (kind === 'glitch') {
+        /* Pixelhaufen, unten dicht und oben ausgefranst, einzelne Pixel flackern */
+        var beat = reduced ? 0 : Math.floor(t * 8);
+        for (i = 0; i < o.w / 3; i++) {
+          var tall = 3 + Math.floor(noise(mid, i) * 4);
+          for (j = 0; j < o.h / 3; j++) {
+            var full = j < tall && noise(mid + j, i + 9) < 0.86;
+            if (noise(mid + beat, i * 7 + j) < 0.1) full = !full;
+            if (full) ctx.fillRect(x + i * 3, GROUND_Y - (j + 1) * 3, 3, 3);
+          }
+        }
+      } else {
+        rows(CODE[Math.floor(noise(mid, 1) * CODE.length)], 3, x, y);
+      }
+    }
+
+    /* Jeder Buchstabe fliegt die Bahn des Schmetterlings etwas später nach */
+    function drawTail() {
+      var s = startText(), n = s.length;
+      ctx.textAlign = 'left';
+      for (var i = 0; i < n; i++) {
+        if (i === n - 1 && !reduced && Math.floor(t * 2) % 2) break;
+        var y = trail[Math.min(trail.length - 1, (n - i) * 5)];
+        ctx.fillText(s.charAt(i), Math.round(bx - 6 - (n - i) * 8.4), Math.round(y === undefined ? by : y));
+      }
+    }
 
     function rows(r, p, x, y) {
       for (var j = 0; j < r.length; j++) {
@@ -327,10 +398,8 @@
     }
 
     function draw() {
-      var dark = mode !== 'auto' && cv.getAttribute('data-invert') !== 'off';
       ctx.clearRect(0, 0, W, STAGE_H);
-      if (dark) { ctx.fillStyle = ink; ctx.fillRect(0, 0, W, STAGE_H); }
-      ctx.fillStyle = dark ? paper : ink;
+      ctx.fillStyle = ink;
 
       /* Hügel als 1-px-Umriss, bei Lücken bricht die Linie ab */
       var i0 = Math.floor(scroll / COL_W), prev = colAt((i0 - 1) * COL_W);
@@ -343,12 +412,12 @@
         else if (h !== prev) ctx.fillRect(xl, GROUND_Y - Math.max(h, prev), 1, Math.abs(h - prev) + 1);
         prev = h;
       }
-      for (i = 0; i < fences.length; i++) rows(FENCE, 3, Math.round(fences[i] - scroll), GROUND_Y - FENCE_H);
+      for (i = 0; i < blocks.length; i++) drawBlock(blocks[i]);
 
       /* Schaf, nach einem Sturz auf dem Rücken */
       var x = Math.round(sx), top = GROUND_Y - Math.round(hy) - 24;
       var legs = air || mode === 'over' ? LEGS_AIR : (Math.floor(legT * 5) % 2 ? LEGS_B : LEGS_A);
-      if (mode === 'over' && crash === 'fence') {
+      if (mode === 'over' && crash === 'block') {
         rows(legs, SHEEP_PX, x, top);
         rows(BODY.slice().reverse(), SHEEP_PX, x, top + 6);
       } else {
@@ -362,9 +431,9 @@
       ctx.font = '14px ' + font;
       ctx.textBaseline = 'top';
       if (mode === 'auto') {
-        label(touch ? TEXT.startTouch : TEXT.startMouse, 0, 1, 'left', true);
+        drawTail();
       } else if (mode === 'play') {
-        if (note) label(note, W - 10, 8, 'right');
+        if (note) label(note, W, 1, 'right');
       } else {
         var cx = Math.round(Math.max(W / 2, sx + 110)) - 50;
         label(TEXT.over, cx, 12, 'left');
@@ -395,7 +464,6 @@
     function readInk() {
       var css = getComputedStyle(root);
       ink = css.getPropertyValue('--ink').trim() || '#111';
-      paper = css.getPropertyValue('--bg').trim() || '#fff';
       font = getComputedStyle(cv).fontFamily || 'monospace';
       draw();
     }
@@ -413,8 +481,14 @@
       if (mode === 'auto') { cv.focus({ preventScroll: true }); start(); }
     });
     document.addEventListener('pointerdown', function (e) {
-      if (mode === 'play' && e.button === 0 && !onLink(e)) jump();
+      if (mode === 'play' && e.button === 0 && !onLink(e)) { held = true; jump(); }
     });
+    function letGo() { held = false; }
+    window.addEventListener('pointerup', letGo);
+    window.addEventListener('pointercancel', letGo);
+    window.addEventListener('blur', letGo);
+    cv.addEventListener('keyup', letGo);
+    document.addEventListener('contextmenu', function (e) { if (mode === 'play' && !onLink(e)) e.preventDefault(); });
     document.addEventListener('click', function (e) {
       if (mode === 'over' && !onLink(e)) restart();
     });
@@ -424,7 +498,7 @@
       e.preventDefault();
       if (e.repeat) return;
       if (mode === 'auto') start();
-      else if (mode === 'play') jump();
+      else if (mode === 'play') { held = true; jump(); }
       else restart();
     });
 
@@ -440,7 +514,7 @@
       new MutationObserver(readInk).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     }
 
-    cv.setAttribute('aria-label', 'Mini-Game: Ein Pixel-Schaf jagt einen Schmetterling. Tippen oder Leertaste startet das Spiel und lässt das Schaf über Zäune und Lücken springen.');
+    cv.setAttribute('aria-label', 'Mini-Game: Ein Pixel-Schaf jagt einen Schmetterling. Tippen oder Leertaste startet das Spiel und lässt das Schaf über Hindernisse und Lücken springen, gedrückt halten lässt es länger fliegen.');
     cv.style.userSelect = cv.style.webkitUserSelect = 'none';
 
     fit();
