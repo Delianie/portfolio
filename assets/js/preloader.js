@@ -12,7 +12,7 @@ window.Preloader = (() => {
     const MAX_WAIT_MS = 8000;
 
     function buildList(sliderImages) {
-        return sliderImages.map(image => ({ src: image.src }));
+        return sliderImages.map(image => ({ src: encodeURI(image.src) }));
     }
 
     function preloadImage(item) {
