@@ -36,13 +36,13 @@
     jumpHeight: 34,     // Sprunghöhe in px (gilt auch beim Spielen)
 
     /* Spiel */
-    playSpeed: 110,     // Tempo beim Start
-    maxSpeed: 340,      // schneller wird es nicht
-    speedStep: 22,      // so viel schneller wird es pro Stufe
+    playSpeed: 90,      // Tempo beim Start
+    maxSpeed: 300,      // schneller wird es nicht
+    speedStep: 20,      // so viel schneller wird es pro Stufe
     levelEvery: 100,    // alle so viele Punkte kommt eine neue Stufe
-    playJumpTime: 1.0,  // Sprungdauer beim Start
-    fastJumpTime: 0.6,  // Sprungdauer beim höchsten Tempo
-    glide: 0.75,        // gedrückt halten: so viel länger fliegen (Anteil der Sprungdauer)
+    playJumpTime: 1.1,  // Sprungdauer beim Start, gleich schwebend wie in der Automatik
+    fastJumpTime: 0.8,  // Sprungdauer beim höchsten Tempo
+    glide: 0.9,         // gedrückt halten: so viel länger fliegen (Anteil der Sprungdauer)
     glideFall: 0.12,    // Schwerkraft beim Gleiten (0 = schwebt, 1 = fällt normal)
     catchBonus: 50,     // Punkte für den Schmetterling
     backToAuto: 7       // Sekunden nach Game over, bis das Schaf wieder von selbst läuft
@@ -71,8 +71,10 @@
   var BF_OPEN = ['XX..X..XX', 'XXX.X.XXX', 'XXXXXXXXX', '.XXXXXXX.', '..XX.XX..', '..X...X..'];
   var BF_HALF = ['....X....', '..X.X.X..', '.XXXXXXX.', '..XXXXX..', '...X.X...', '...X.X...'];
 
-  /* Hindernis //: Breite und Höhe in px */
-  var SLASH = { w: 11, h: 14 };
+  /* Hindernis //: Schrift wie im Tree. w und h = Trefferfläche in px, etwas kleiner
+     als das Zeichen, damit ein knapper Sprung noch zählt */
+  var SLASH = { w: 11, h: 9 };
+  var TEXT_PX = 14;    // Schriftgrösse, gleich wie im Tree
 
   /* Gelände-Formen: Höhen in px je Spalte. Zwischen den Formen liegen 2-4 flache Spalten. */
   var SHAPES = [[0, 0, 0], [0, 0], [6, 6], [6, 12, 12, 6], [6, 6, 12, 6, 6], [12, 12], [6, 12, 18, 12, 6], [6, 6]];
@@ -102,7 +104,7 @@
     var held = false, fuel = 0;
     var speed = CONFIG.speed, dist = 0, bonus = 0, level = 0, best = 0, shown = '';
     /* Schmetterling und kurze Meldungen */
-    var bx = 0, by = 24, swoopIn = 4, swoop = false, note = '', noteT = 0, trail = [];
+    var bx = 0, by = 24, swoopIn = 4, swoop = false, wild = 0, qx = 0, qy = 24, note = '', noteT = 0, trail = [];
 
     try { best = +localStorage.getItem(BEST_KEY) || 0; } catch (e) { /* ohne Bestwert */ }
 
@@ -190,9 +192,20 @@
       var fresh = mode === 'over' || !bx;
       setMode('play');
       speed = CONFIG.playSpeed; dist = 0; bonus = 0; level = 0;
-      swoop = false; swoopIn = 4;
       say(TEXT.hint, 2.5);
-      if (fresh) { seed(); bx = W + 20; } else clearAhead(speed * 2);
+      if (fresh) {
+        seed();
+        enter(2.5);
+      } else {
+        /* Der Schmetterling von vorher flattert ohne Sprung weiter, nur aufgeregter */
+        var fromX = bx, fromY = by;
+        clearAhead(speed * 2);
+        enter(2.5);
+        qx = fromX; qy = fromY;
+        flutter(0);
+        qx += fromX - bx; qy += fromY - by;
+        flutter(0);
+      }
       showScore();
     }
 
@@ -272,13 +285,27 @@
       if (mode === 'play') {
         if (hy <= -8) { lose('gap'); return; }
         for (var i = 0; i < blocks.length; i++) {
-          if (x + 33 > blocks[i] - SLASH.w / 2 && x + 6 < blocks[i] + SLASH.w / 2 && hy < SLASH.h - 4) { lose('block'); return; }
+          if (x + 33 > blocks[i] - SLASH.w / k / 2 && x + 6 < blocks[i] + SLASH.w / k / 2 && hy < SLASH.h / k) { lose('block'); return; }
         }
       } else if (hy < -8) { hy = 0; vy = 0; air = falling = false; }
 
       butterfly(dt);
       if (noteT > 0 && (noteT -= dt) <= 0) note = '';
       showScore();
+    }
+
+    /* Ein neuer Schmetterling kommt von rechts und ist am Anfang besonders aufgeregt */
+    function enter(wait) {
+      qx = W + 30; qy = 10 + Math.random() * 40; wild = 1;
+      swoop = false; swoopIn = wait + Math.random() * 3;
+    }
+
+    /* Flattern um die Flugbahn: beim Hereinkommen gross, danach ruhiger */
+    function flutter(dt) {
+      wild = Math.max(0, wild - dt / 3.5);
+      var a = 0.35 + 0.65 * wild;
+      bx = qx + a * (20 * Math.sin(t * 4.3) + 9 * Math.sin(t * 7.9));
+      by = Math.max(2, Math.min(62, qy + a * (17 * Math.sin(t * 5.7) + 8 * Math.sin(t * 9.1))));
     }
 
     /* Automatik: fliegt vor dem Schaf und zieht den Starttext hinter sich her.
@@ -291,19 +318,23 @@
         tx = Math.min(W - 24, sx + 56 + textW + 6 * Math.sin(t * 1.1));
         ty = 26 + 10 * Math.sin(t * 2.1) + 4 * Math.sin(t * 3.7);
       } else if (swoop) {
-        bx -= speed * 0.7 * dt;
-        by += (40 + 3 * Math.sin(t * 6) - by) * Math.min(1, dt * 4);
+        qx -= speed * 0.7 * dt;
+        qy += (40 - qy) * Math.min(1, dt * 4);
+        flutter(dt);
         var top = GROUND_Y - hy - 24;
         if (air && bx < sx + 39 && bx + 18 > sx && by + 12 > top && by < top + 18) {
           bonus += CONFIG.catchBonus;
           say('+' + CONFIG.catchBonus);
-          bx = W + 60; swoop = false; swoopIn = 4 + Math.random() * 4;
-        } else if (bx < -30) { bx = W + 30; swoop = false; swoopIn = 3 + Math.random() * 3; }
+          enter(4);
+        } else if (bx < -30) enter(3);
         return;
       } else {
-        tx = Math.min(W - 50, sx + 260) + 14 * Math.sin(t * 1.1);
-        ty = 26 + 6 * Math.sin(t * 1.9);
+        tx = Math.min(W - 60, sx + 260);
+        qx += (tx - qx) * Math.min(1, dt * 1.6);
+        qy += (26 - qy) * Math.min(1, dt * 3);
+        flutter(dt);
         if ((swoopIn -= dt) <= 0) swoop = true;
+        return;
       }
       if (!bx) { bx = tx; by = ty; }
       bx += (tx - bx) * Math.min(1, dt * 3);
@@ -332,19 +363,11 @@
     /* Kleine Pixel (Schmetterling): auf scharfen Bildschirmen geht auch 1.5 px */
     function fine() { return k === 1 || dpr < 2 ? BFLY_PX : 1.5; }
 
-    function line(pts) {
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (var i = 0; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-      ctx.stroke();
-    }
-
-    /* Das // ist so fein wie die 1-px-Linie der Hügel */
+    /* Echter Text in der Schrift des Trees, unten bündig auf der Grundlinie */
     function drawBlock(mid) {
-      var w = SLASH.w * k, y = floorY - Math.round(SLASH.h * k), x = Math.round((mid - scroll) * k - w / 2);
-      line([[x + 0.5, floorY], [x + w * 0.55, y]]);
-      line([[x + w * 0.5, floorY], [x + w, y]]);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText('//', Math.round((mid - scroll) * k), floorY - (ctx.measureText('//').actualBoundingBoxDescent || 0));
     }
 
     /* Jeder Buchstabe fliegt die Bahn des Schmetterlings etwas später nach */
@@ -392,6 +415,7 @@
         else if (h !== prev) ctx.fillRect(xl, Math.min(y0, y1), 1, Math.abs(y0 - y1) + 1);
         prev = h;
       }
+      ctx.font = TEXT_PX + 'px ' + font;
       for (i = 0; i < blocks.length; i++) drawBlock(blocks[i]);
 
       /* Schaf, nach einem Sturz auf dem Rücken */
@@ -408,7 +432,6 @@
       rows(Math.floor(t * 7) % 2 ? BF_HALF : BF_OPEN, fine(), X(bx), Math.max(0, Y(by)));
 
       /* Texte */
-      ctx.font = '14px ' + font;
       ctx.textBaseline = 'top';
       if (mode === 'auto') {
         drawTail();
