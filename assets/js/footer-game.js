@@ -18,8 +18,12 @@
  *
  * Das Canvas braucht per CSS: display:block; width:100%; height:104px; touch-action:manipulation; cursor:pointer;
  * Farbe: nimmt die CSS-Variable --ink von :root (Fallback #111).
- * Hindernis: data-obstacle="cursor" (Terminal-Cursor), "glitch" (Pixelrauschen)
- * oder "code" (Pixel-Zeichen wie // und {}) auf das Canvas setzen.
+ * Hindernis: data-obstacle auf das Canvas setzen:
+ *   "peak"   Zacke in der Hügel-Linie (Standard)
+ *   "branch" Ast aus dem Tree
+ *   "slash"  // aus dem Menü
+ *   "caret"  blinkender Textcursor
+ *   "flower" kleine Pixel-Blume
  *
  * Tastatur: Leertaste / Pfeil hoch / Enter, wenn das Canvas Fokus hat. Escape beendet das Spiel.
  * So bleibt das normale Scrollen mit der Leertaste auf der restlichen Seite erhalten.
@@ -72,18 +76,13 @@
 
   /* Hindernisse: Breite und Höhe in px */
   var OBSTACLES = {
-    cursor: { w: 12, h: 21 },
-    glitch: { w: 24, h: 18 },
-    code: { w: 21, h: 15 }
+    peak: { w: 13, h: 14 },
+    branch: { w: 11, h: 16 },
+    slash: { w: 11, h: 14 },
+    caret: { w: 2, h: 16 },
+    flower: { w: 10, h: 16 }
   };
-  /* Zeichenpaare für «code», je 7 x 5 Pixel */
-  var CODE = [
-    ['..X...X', '..X...X', '.X...X.', 'X...X..', 'X...X..'],
-    ['.XX.XX.', '.X...X.', 'X.....X', '.X...X.', '.XX.XX.'],
-    ['X......', '.X.....', '..X....', '.X.....', 'X...XXX'],
-    ['XXX...X', '..X...X', '.XX...X', '.......', '.X....X'],
-    ['XXX.XXX', 'X.....X', 'X.....X', 'X.....X', 'XXX.XXX']
-  ];
+  var FLOWER = ['.XXX.', 'XX.XX', '.XXX.', '..X..', '..X..', 'X.X..', '.XX..', '..X..'];
 
   /* Gelände-Formen: Höhen in px je Spalte. Zwischen den Formen liegen 2-4 flache Spalten. */
   var SHAPES = [[0, 0, 0], [0, 0], [6, 6], [6, 12, 12, 6], [6, 6, 12, 6, 6], [12, 12], [6, 12, 18, 12, 6], [6, 6]];
@@ -119,7 +118,7 @@
 
     function obstacle() {
       var k = cv.getAttribute('data-obstacle');
-      return OBSTACLES[k] ? k : 'cursor';
+      return OBSTACLES[k] ? k : 'peak';
     }
 
     function homeX() { return Math.round(mode === 'auto' ? W * 0.3 : Math.max(20, W * 0.12)); }
@@ -342,28 +341,34 @@
 
     function startText() { return (touch ? TEXT.startTouch : TEXT.startMouse) + '_'; }
 
-    /* Zufall, der für gleiche Zahlen gleich bleibt */
-    function noise(a, b) { var n = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return n - Math.floor(n); }
+    function line(pts) {
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (var i = 0; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.stroke();
+    }
 
+    /* Alle Hindernisse sind so fein wie die 1-px-Linie der Hügel */
     function drawBlock(mid) {
-      var kind = obstacle(), o = OBSTACLES[kind], x = Math.round(mid - scroll - o.w / 2), y = GROUND_Y - o.h, i, j;
-      if (kind === 'cursor') {
-        /* Block-Cursor, blinkt zwischen gefüllt und Rahmen, damit er immer sichtbar bleibt */
-        ctx.fillRect(x, y, o.w, o.h);
-        if (!reduced && Math.floor(t * 2.5) % 2) ctx.clearRect(x + 3, y + 3, o.w - 6, o.h - 6);
-      } else if (kind === 'glitch') {
-        /* Pixelhaufen, unten dicht und oben ausgefranst, einzelne Pixel flackern */
-        var beat = reduced ? 0 : Math.floor(t * 8);
-        for (i = 0; i < o.w / 3; i++) {
-          var tall = 3 + Math.floor(noise(mid, i) * 4);
-          for (j = 0; j < o.h / 3; j++) {
-            var full = j < tall && noise(mid + j, i + 9) < 0.86;
-            if (noise(mid + beat, i * 7 + j) < 0.1) full = !full;
-            if (full) ctx.fillRect(x + i * 3, GROUND_Y - (j + 1) * 3, 3, 3);
-          }
-        }
+      var kind = obstacle(), o = OBSTACLES[kind], x = Math.round(mid - scroll - o.w / 2), y = GROUND_Y - o.h;
+      if (kind === 'peak') {
+        /* Die Grundlinie knickt kurz nach oben */
+        ctx.clearRect(x, GROUND_Y, o.w, 1);
+        line([[x, GROUND_Y + 0.5], [x + o.w / 2, y], [x + o.w, GROUND_Y + 0.5]]);
+      } else if (kind === 'branch') {
+        ctx.fillRect(x + 5, y, 1, o.h);
+        ctx.fillRect(x + 5, y + 4, 6, 1);
+        ctx.fillRect(x, y + 9, 5, 1);
+      } else if (kind === 'slash') {
+        line([[x + 0.5, GROUND_Y], [x + 6, y]]);
+        line([[x + 5.5, GROUND_Y], [x + 11, y]]);
+      } else if (kind === 'caret') {
+        /* blinkt zwischen ganz und halb hoch, damit er immer sichtbar bleibt */
+        var half = !reduced && Math.floor(t * 2.5) % 2 ? o.h / 2 : 0;
+        ctx.fillRect(x, y + half, o.w, o.h - half);
       } else {
-        rows(CODE[Math.floor(noise(mid, 1) * CODE.length)], 3, x, y);
+        rows(FLOWER, 2, x, y);
       }
     }
 
