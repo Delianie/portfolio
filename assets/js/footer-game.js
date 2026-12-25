@@ -184,8 +184,13 @@
       held = false;
       /* Langes Drücken soll auf dem Handy keinen Text markieren */
       root.style.touchAction = m === 'play' ? 'manipulation' : '';
-      root.style.userSelect = root.style.webkitUserSelect = m === 'play' ? 'none' : '';
+      noSelect(root, m !== 'auto');
       cv.style.touchAction = m === 'play' ? 'none' : '';
+    }
+
+    function noSelect(el, on) {
+      el.style.userSelect = el.style.webkitUserSelect = on ? 'none' : '';
+      el.style.webkitTouchCallout = on ? 'none' : '';
     }
 
     function start() {
@@ -497,6 +502,10 @@
     document.addEventListener('pointerdown', function (e) {
       if (mode === 'play' && e.button === 0 && !onLink(e)) { held = true; jump(); }
     });
+    /* iOS: ohne preventDefault erscheinen beim langen Drücken Lupe und Textauswahl */
+    cv.addEventListener('touchstart', function (e) {
+      if (mode === 'play' && e.cancelable) e.preventDefault();
+    }, { passive: false });
     function letGo() { held = false; }
     window.addEventListener('pointerup', letGo);
     window.addEventListener('pointercancel', letGo);
@@ -529,7 +538,9 @@
     }
 
     cv.setAttribute('aria-label', 'Mini-Game: Ein Pixel-Schaf jagt einen Schmetterling. Tippen oder Leertaste startet das Spiel und lässt das Schaf über Hindernisse und Lücken springen, gedrückt halten lässt es länger fliegen.');
-    cv.style.userSelect = cv.style.webkitUserSelect = 'none';
+    cv.style.webkitTapHighlightColor = 'transparent';
+    noSelect(cv, true);
+    if (scoreEl) noSelect(scoreEl.parentNode, true);
 
     fit();
     seed();
