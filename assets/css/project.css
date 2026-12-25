@@ -130,7 +130,11 @@ a {
     line-height: 1.6;
 }
 
+/* Langes Drücken beim Spielen soll nichts markieren */
 .site-footer__game {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -146,6 +150,13 @@ a {
     height: 104px;
     touch-action: manipulation;
     cursor: pointer;
+}
+
+/* Am Laptop ist das Game kompakt, auf Handy und Tablet normal gross */
+@media (min-width: 601px) and (pointer: fine) {
+    .site-footer canvas {
+        height: 64px;
+    }
 }
 
 .site-footer canvas:focus {
