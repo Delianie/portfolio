@@ -13,6 +13,7 @@ body {
     width: 100%;
     height: 100%;
     overflow: hidden;
+    overscroll-behavior: none;
     background: #fff;
 }
 
@@ -22,105 +23,49 @@ body {
 
 .gallery-container {
     position: relative;
-    width: 100vw;
-    height: 100vh;
+    width: 100%;
+    height: 100%;
     overflow: hidden;
+    /* clip: auch die Tab-Taste kann den Inhalt nicht verschieben */
+    overflow: clip;
     background: #fff;
     display: flex;
     align-items: flex-start;
     touch-action: none;
 }
 
+.slider-lines {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+}
+
 .track {
-    display: flex;
-    align-items: flex-start;
-    will-change: transform;
+    position: absolute;
+    inset: 0;
 }
 
 /* ============================================================
    SLIDES
+   Grösse und Lage setzt slider.js.
 ============================================================ */
 
 .media-wrapper {
-    flex: 0 0 auto;
-    background: #fff;
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: hidden;
+    will-change: transform;
     display: block;
 }
 
-.track.horizontal .media-wrapper {
-    width: var(--slot-width, 25vw);
-}
-
-.track.horizontal .media-wrapper img,
-.track.horizontal .media-wrapper video {
-    width: 100%;
-    height: auto;
-    display: block;
-}
-
-.track.vertical .media-wrapper {
-    height: var(--slot-height, 25vh);
-}
-
-.track.vertical .media-wrapper img,
-.track.vertical .media-wrapper video {
-    height: 100%;
-    width: auto;
-    display: block;
-}
-
-.track.mobile-portrait .media-wrapper {
-    height: calc(var(--col) * 6.5);
-}
-
-.track.mobile-portrait .media-wrapper img {
+.media-wrapper img {
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
+    will-change: transform;
     display: block;
-}
-
-body.mobile-portrait::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background-image:
-        linear-gradient(to right, rgba(118, 118, 118, 0.03) 1px, transparent 1px),
-        linear-gradient(to left, rgba(118, 118, 118, 0.03) 1px, transparent 1px);
-    background-size: var(--col) 100%, 100% 100%;
-    background-repeat: repeat-x, no-repeat;
-}
-
-body.mobile-portrait .gallery-container {
-    z-index: 1;
-    background: transparent;
-}
-
-body.mobile-portrait .track {
-    position: relative;
-    z-index: 1;
-}
-
-body.mobile-portrait .track .media-wrapper[data-format="A"] {
-    width: calc(var(--col) * 9);
-    aspect-ratio: 9 / 6.5;
-}
-
-body.mobile-portrait .track .media-wrapper[data-format="B"] {
-    width: calc(var(--col) * 8);
-    aspect-ratio: 8 / 6.5;
-}
-
-body.mobile-portrait .track .media-wrapper[data-format="C"] {
-    width: calc(var(--col) * 5);
-    aspect-ratio: 5 / 6.5;
-}
-
-body.mobile-portrait .track .media-wrapper[data-format="D"] {
-    width: calc(var(--col) * 4);
-    aspect-ratio: 4 / 6.5;
 }
 
 .media-wrapper:hover {
@@ -174,61 +119,45 @@ body.mobile-portrait .track .media-wrapper[data-format="D"] {
 }
 
 /* ============================================================
-   UNDER CONSTRUCTION
+   SCROLL + CLICK
+   Gleiche Grösse wie der Text auf den anderen Seiten (14px).
+   slider.js setzt die Wörter genau auf die Linien.
 ============================================================ */
 
-#under-construction {
+#scroll-prompt {
     position: fixed;
-    font-family: "Fragment Mono", monospace;
-    font-weight: 400;
-    font-size: 12pt;
-    color: #000;
-    z-index: 10;
-    pointer-events: auto;
-    text-decoration: none;
-    cursor: pointer;
-
+    top: 0;
     left: 50%;
-    bottom: 40px;
-    transform: translateX(-50%);
+    width: 7ch;
+    margin-left: -3.5ch;
+    z-index: 10;
+
+    font-family: "Fragment Mono", monospace;
+    font-size: 14px;
+    line-height: 1.2;
+    color: #000;
+    text-decoration: none;
+    white-space: nowrap;
 }
 
-.mobile-break {
-    display: none;
+#scroll-prompt > span {
+    position: absolute;
+    left: 0;
 }
 
-.scroll-prompt {
-    display: none;
+body.mobile-portrait #scroll-prompt {
+    top: 50%;
+    width: auto;
+    margin-left: 0;
+    transform: translateY(-50%);
+    font-size: 12px;
 }
 
-@media (max-width: 600px) {
+body.mobile-portrait #scroll-prompt > span {
+    position: static;
+    display: block;
+}
 
-    #under-construction {
-        left: auto;
-        right: 20px;
-        bottom: auto;
-        top: 50%;
-        transform: translateY(-50%);
-        font-size: 10pt;
-    }
-
-    body.mobile-portrait #under-construction {
-        right: 24px;
-        text-align: right;
-        font-size: 12px;
-        line-height: 1.2;
-    }
-
-    body.mobile-portrait .under-construction-label {
-        display: none;
-    }
-
-    body.mobile-portrait .scroll-prompt {
-        display: inline;
-    }
-
-    .mobile-break {
-        display: inline;
-    }
-
+body.mobile-landscape #scroll-prompt {
+    font-size: 12px;
 }
