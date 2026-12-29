@@ -7,9 +7,9 @@ import { typeScript, prefersReducedMotion, createCursor, reserveWidth } from "./
 window.Preloader = (() => {
 
     const BAR_LENGTH = 10;
-    const TYPE_SPEED = { minDelay: 15, maxDelay: 40 };
-    const STAGGER_MS = 200;
-    const MAX_WAIT_MS = 8000;
+    const TYPE_SPEED = { minDelay: 4, maxDelay: 12 };
+    const STAGGER_MS = 40;
+    const MAX_WAIT_MS = 4000;
 
     function buildList(sliderImages) {
         return sliderImages.map(image => ({ src: image.src }));
@@ -21,7 +21,8 @@ window.Preloader = (() => {
 
             const img = new Image();
 
-            img.onload = () => resolve(item);
+            // decode(): fertig entpackt, damit beim ersten Bild nichts ruckelt
+            img.onload = () => img.decode().catch(() => {}).then(() => resolve(item));
             img.onerror = () => resolve(item);
 
             img.src = item.src;
@@ -75,7 +76,7 @@ window.Preloader = (() => {
 
     }
 
-    async function runProgress(text, prefix, items, total) {
+    async function runProgress(text, prefix, pending, total) {
 
         if (total === 0) {
             text.textContent = prefix + renderBar(0, 0);
@@ -85,7 +86,6 @@ window.Preloader = (() => {
         const cursor = createCursor();
         text.parentNode.insertBefore(cursor, text.nextSibling);
 
-        const pending = items.map(preloadImage);
         const startTime = performance.now();
         const deadline = startTime + MAX_WAIT_MS;
 
@@ -126,6 +126,9 @@ window.Preloader = (() => {
         const items = buildList(sliderImages);
         const total = items.length;
 
+        // Bilder laden schon, während der Text noch getippt wird
+        const pending = items.map(preloadImage);
+
         const line1Text = "loading delianiederberger.ch";
         const line2Prefix = "fetching projects ";
         const line2Final = () => line2Prefix + renderBar(total, total);
@@ -152,12 +155,12 @@ window.Preloader = (() => {
 
         const line2 = appendLine(container, `> ${line2Final()}`);
         await typeScript([{ node: line2.text, text: line2Prefix }], TYPE_SPEED);
-        await runProgress(line2.text, line2Prefix, items, total);
+        await runProgress(line2.text, line2Prefix, pending, total);
 
         const line3 = appendLine(container, `> ${line3Text}`);
         await typeScript([{ node: line3.text, text: line3Text }], TYPE_SPEED);
 
-        await wait(250);
+        await wait(100);
 
         hide(preloader);
 
