@@ -16,6 +16,12 @@
     <link rel="stylesheet" href="assets/css/preloader.css">
     <link rel="stylesheet" href="assets/css/terminal-type.css">
 
+    <!-- Alle Skripte gleichzeitig laden statt nacheinander -->
+    <link rel="modulepreload" href="assets/js/slider.js">
+    <link rel="modulepreload" href="assets/js/data.js">
+    <link rel="modulepreload" href="assets/js/config.js">
+    <link rel="modulepreload" href="assets/js/terminal-type.js">
+
     <meta name="keywords" content="Delia Niederberger, Graphic Design, Portfolio">
     <meta name="description" content="Graphic design portfolio by Delia Niederberger. Feel free to judge. :)">
 
@@ -37,10 +43,7 @@
         <!-- Wird komplett durch JavaScript erzeugt -->
         <div id="track" class="track"></div>
 
-        <a id="under-construction" href="about.html">
-            <span class="under-construction-label">//UNDER<br class="mobile-break"> CONSTRUCTION</span>
-            <span class="scroll-prompt">/SCROLL<br>+ CLICK</span>
-        </a>
+        <a id="scroll-prompt" href="about.html" aria-label="Scroll + Click"><span>//SCROLL</span> <span>+ CLICK</span></a>
 
     </main>
 
