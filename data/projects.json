@@ -1,6 +1,7 @@
 [
   {
     "slug": "blickwechsel",
+    "online": true,
     "title": {
       "de": "Aus den Augen, aus dem Sinn?",
       "en": "Out of Sight, Out of Mind?"
@@ -13,26 +14,64 @@
       "en": "We come into the world with nothing and leave behind countless possessions. Over time, many objects lose their material value, are packed away, and eventually forgotten—like stuffed animals in an overfilled plastic bag. Despite being forgotten, they often retain an emotional connection, making them difficult to let go of. Is this a result of overconsumption, or simply the need to create space when storage is limited? My poster visualizes this tension between ownership, memories, and the desire for order."
     },
     "credits": [
-      "/ Felix Pfäffli",
-      "/ Martin Woodtli",
-      "/ Martin Infanger",
-      "/ Zvonimir Pisonic"
+      "Felix Pfäffli",
+      "Martin Woodtli",
+      "Martin Infanger",
+      "Zvonimir Pisonic"
     ],
     "copyright": "© Fachklasse Grafik Luzern",
-    "slider": "slider.webp",
     "gallery": [
-      "01.webp",
-      "02.mp4",
-      "03.webp",
-      "04.webp",
-      "05.webp",
-      "06.webp",
-      "07.webp",
-      "08.webp"
+      {
+        "type": "image",
+        "src": "media/blickwechsel/web/01.webp",
+        "width": 1600,
+        "height": 1067
+      },
+      {
+        "type": "video",
+        "src": "media/blickwechsel/02.mp4"
+      },
+      {
+        "type": "image",
+        "src": "media/blickwechsel/web/03.webp",
+        "width": 1131,
+        "height": 1600
+      },
+      {
+        "type": "image",
+        "src": "media/blickwechsel/web/04.webp",
+        "width": 1600,
+        "height": 1200
+      },
+      {
+        "type": "image",
+        "src": "media/blickwechsel/web/05.webp",
+        "width": 1600,
+        "height": 1200
+      },
+      {
+        "type": "image",
+        "src": "media/blickwechsel/web/06.webp",
+        "width": 1600,
+        "height": 1200
+      },
+      {
+        "type": "image",
+        "src": "media/blickwechsel/web/07.webp",
+        "width": 1600,
+        "height": 1200
+      },
+      {
+        "type": "image",
+        "src": "media/blickwechsel/web/08.webp",
+        "width": 1600,
+        "height": 1200
+      }
     ]
   },
   {
     "slug": "london",
+    "online": true,
     "title": {
       "de": "Versteckte Geräusche in London",
       "en": "Hidden Sounds of London"
@@ -45,29 +84,79 @@
       "en": "When you start to listen consciously in London, you suddenly discover details that would otherwise remain hidden. This book plays with this selective perception: The pages show the perspectives of wild animals, but the images do not reveal which animal they belong to. Animal sounds become the leitmotif, dialogues begin with the sounds of birds, foxes, or hedgehogs. Thus, an abstract, lively London is created."
     },
     "credits": [
-      "/ Accounts of the entire class",
-      "/ Markus Wiki",
-      "/ Silvio Waser",
-      "/ Valeria Bongini",
-      "/ Siiri Tännler"
+      "Accounts of the entire class",
+      "Markus Wiki",
+      "Silvio Waser",
+      "Valeria Bongini",
+      "Siiri Tännler"
     ],
     "copyright": "© Fachklasse Grafik Luzern",
-    "slider": "slider.webp",
     "gallery": [
-      "01.jpg",
-      "02.jpg",
-      "03.jpg",
-      "04.jpg",
-      "05.jpg",
-      "06.jpg",
-      "07.jpg",
-      "08.jpg",
-      "09.jpg",
-      "10.jpg"
+      {
+        "type": "image",
+        "src": "media/london/web/01.webp",
+        "width": 1600,
+        "height": 1066
+      },
+      {
+        "type": "image",
+        "src": "media/london/web/02.webp",
+        "width": 1600,
+        "height": 1200
+      },
+      {
+        "type": "image",
+        "src": "media/london/web/03.webp",
+        "width": 1600,
+        "height": 1200
+      },
+      {
+        "type": "image",
+        "src": "media/london/web/04.webp",
+        "width": 1600,
+        "height": 1067
+      },
+      {
+        "type": "image",
+        "src": "media/london/web/05.webp",
+        "width": 1600,
+        "height": 1067
+      },
+      {
+        "type": "image",
+        "src": "media/london/web/06.webp",
+        "width": 1600,
+        "height": 1200
+      },
+      {
+        "type": "image",
+        "src": "media/london/web/07.webp",
+        "width": 1600,
+        "height": 1200
+      },
+      {
+        "type": "image",
+        "src": "media/london/web/08.webp",
+        "width": 1600,
+        "height": 1200
+      },
+      {
+        "type": "image",
+        "src": "media/london/web/09.webp",
+        "width": 1600,
+        "height": 1200
+      },
+      {
+        "type": "image",
+        "src": "media/london/web/10.webp",
+        "width": 1600,
+        "height": 1200
+      }
     ]
   },
   {
     "slug": "nuoto",
+    "online": true,
     "title": {
       "de": "Identität in der Tiefe",
       "en": "Identity in Depth"
@@ -80,18 +169,28 @@
       "en": "What could the visual identity of a company that manufactures ice diving equipment for Antarctica look like? The corporate design of the fictional brand Nuoto addresses this question. Developed analog with tracing paper and a set square, a visual identity emerged that conveys cold, depth, and movement, and is clearly recognizable on diving equipment. The logo features a penguin in a diving flight – simply designed, distinctive, and symbolic of reliability beneath the ice surface."
     },
     "credits": [
-      "/ Mauro Paolozzi",
-      "/ Lorenz Meier"
+      "Mauro Paolozzi",
+      "Lorenz Meier"
     ],
     "copyright": "© Fachklasse Grafik Luzern",
-    "slider": "slider.webp",
     "gallery": [
-      "01.webp",
-      "02.webp"
+      {
+        "type": "image",
+        "src": "media/nuoto/web/01.webp",
+        "width": 1600,
+        "height": 1132
+      },
+      {
+        "type": "image",
+        "src": "media/nuoto/web/02.webp",
+        "width": 1600,
+        "height": 1202
+      }
     ]
   },
   {
     "slug": "kampagne",
+    "online": true,
     "title": {
       "de": "Mietexplosion stoppen!",
       "en": "Stop the Rent Explosion!"
@@ -100,30 +199,57 @@
     "client": "SP Kanton Luzern",
     "projectType": "Poster Design / Animation / Web Design",
     "text": {
-      "de": "Häuser wackeln – nicht nur in der Visualisierung, sondern auch in der Realität. Wenn Mieten explodieren und Investoren auf Rendite statt Lebensqualität spekulieren, wird Wohnraum vom Grundrecht zum Luxusgut.\r\nBasierend auf Mietpreis-Statistiken des Kantons Luzern verdeutlicht diese Kampagne die Dringlichkeit des Handlungsbedarfs. Ein abstrakter, roter Pfeil bricht durch das visuelle Wohnchaos aus gerasterten Collagen und wackelnden Fassaden. Sozial, mutig und empört – ein gestalterisches Plädoyer für bezahlbaren Wohnraum und gegen die Gewinnmaximierung auf Kosten der Mieter*innen.",
+      "de": "Häuser wackeln – nicht nur in der Visualisierung, sondern auch in der Realität. Wenn Mieten explodieren und Investoren auf Rendite statt Lebensqualität spekulieren, wird Wohnraum vom Grundrecht zum Luxusgut.\nBasierend auf Mietpreis-Statistiken des Kantons Luzern verdeutlicht diese Kampagne die Dringlichkeit des Handlungsbedarfs. Ein abstrakter, roter Pfeil bricht durch das visuelle Wohnchaos aus gerasterten Collagen und wackelnden Fassaden. Sozial, mutig und empört – ein gestalterisches Plädoyer für bezahlbaren Wohnraum und gegen die Gewinnmaximierung auf Kosten der Mieter*innen.",
       "en": "Buildings are shaking—not just in the visualization, but in reality. When rents skyrocket and investors speculate on returns instead of quality of life, housing is transformed from a basic right into a luxury good."
     },
     "credits": [
-      "/ Felix Pfäffli",
-      "/ Simon Roth",
-      "/ Namia Dallas",
-      "/ Carole Bieri",
-      "/ Aurora Collia"
+      "Felix Pfäffli",
+      "Simon Roth",
+      "Namia Dallas",
+      "Carole Bieri",
+      "Aurora Collia"
     ],
     "copyright": "© Fachklasse Grafik Luzern",
-    "slider": "slider.webp",
     "gallery": [
-      "01.jpg",
-      "02.webp",
-      "03.mp4",
-      "04.mp4",
-      "05.mp4",
-      "06.webp",
-      "07.mp4"
+      {
+        "type": "image",
+        "src": "media/kampagne/web/01.webp",
+        "width": 1279,
+        "height": 1600
+      },
+      {
+        "type": "image",
+        "src": "media/kampagne/web/02.webp",
+        "width": 1000,
+        "height": 750
+      },
+      {
+        "type": "video",
+        "src": "media/kampagne/03.mp4"
+      },
+      {
+        "type": "video",
+        "src": "media/kampagne/04.mp4"
+      },
+      {
+        "type": "video",
+        "src": "media/kampagne/05.mp4"
+      },
+      {
+        "type": "image",
+        "src": "media/kampagne/web/06.webp",
+        "width": 1131,
+        "height": 1600
+      },
+      {
+        "type": "video",
+        "src": "media/kampagne/07.mp4"
+      }
     ]
   },
   {
     "slug": "bumbo",
+    "online": false,
     "title": {
       "de": "BumBo",
       "en": "BumBo"
@@ -137,14 +263,22 @@
     },
     "credits": [],
     "copyright": "",
-    "slider": "slider.webp",
     "gallery": [
-      "01.webp",
-      "02.mp4"
+      {
+        "type": "image",
+        "src": "media/bumbo/web/01.webp",
+        "width": 1600,
+        "height": 1067
+      },
+      {
+        "type": "video",
+        "src": "media/bumbo/02.mp4"
+      }
     ]
   },
   {
     "slug": "wurzel",
+    "online": false,
     "title": {
       "de": "Waldspielgruppe Wurzel",
       "en": ""
@@ -158,7 +292,6 @@
     },
     "credits": [],
     "copyright": "© Delia Niederberger",
-    "slider": "slider.webp",
     "gallery": []
   }
 ]

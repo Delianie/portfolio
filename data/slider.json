@@ -1,0 +1,56 @@
+[
+  {
+    "src": "media/slider/01_A_muster.jpg",
+    "format": "A",
+    "projectSlug": null,
+    "alt": "muster"
+  },
+  {
+    "src": "media/slider/02_B_london.jpg",
+    "format": "B",
+    "projectSlug": "london",
+    "alt": "Versteckte Geräusche in London"
+  },
+  {
+    "src": "media/slider/03_C_kampagne.jpg",
+    "format": "C",
+    "projectSlug": "kampagne",
+    "alt": "Mietexplosion stoppen!"
+  },
+  {
+    "src": "media/slider/04_D_wurzel.jpg",
+    "format": "D",
+    "projectSlug": null,
+    "alt": "Waldspielgruppe Wurzel"
+  },
+  {
+    "src": "media/slider/05_A_fluss.jpg",
+    "format": "A",
+    "projectSlug": null,
+    "alt": "fluss"
+  },
+  {
+    "src": "media/slider/06_D_bumbo.jpg",
+    "format": "D",
+    "projectSlug": null,
+    "alt": "BumBo"
+  },
+  {
+    "src": "media/slider/07_C_wie-im-film.jpg",
+    "format": "C",
+    "projectSlug": null,
+    "alt": "wie im film"
+  },
+  {
+    "src": "media/slider/08_B_zeitung.jpg",
+    "format": "B",
+    "projectSlug": null,
+    "alt": "zeitung"
+  },
+  {
+    "src": "media/slider/09_C_blickwechsel.jpg",
+    "format": "C",
+    "projectSlug": "blickwechsel",
+    "alt": "Aus den Augen, aus dem Sinn?"
+  }
+]

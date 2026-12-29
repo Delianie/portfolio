@@ -56,6 +56,10 @@ a {
     padding: 25px 25px 0;
 }
 
+.project-loading .project {
+    visibility: hidden;
+}
+
 /* ============================================================
    INTRO
 ============================================================ */
@@ -71,10 +75,11 @@ a {
     font-size: 14px;
     font-weight: 400;
     line-height: 1.6;
-    white-space: pre;
+    display: flex;
 }
 
 .project__label-prefix {
+    white-space: pre;
     font-family: var(--font-text);
 }
 
@@ -107,6 +112,19 @@ a {
     object-fit: cover;
 }
 
+/* Echte Projekte: Bilder in voller Breite untereinander, nicht beschnitten */
+.project__gallery--stack {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.project__gallery--stack img,
+.project__gallery--stack video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: auto;
+}
+
 /* ============================================================
    TREE
 ============================================================ */
@@ -115,6 +133,32 @@ a {
     font-family: var(--font-text);
     line-height: 1.6;
     word-break: break-word;
+}
+
+/* Gleicher Zeilenabstand (18.4px) wie die übrigen Trees, aber auch
+   innerhalb umgebrochener Zeilen */
+.project-tree .tree-row {
+    margin-bottom: 0;
+    line-height: 18.4px;
+}
+
+.project-tree .tree-section {
+    margin-bottom: 0;
+}
+
+/* Bei umgebrochenen Zeilen läuft der Ast links weiter */
+.project-tree .tree-row[data-project-row] .tree-prefix {
+    position: relative;
+    overflow: clip;
+    overflow-clip-margin: 2px;
+}
+
+.project-tree .tree-row[data-project-row]:not(:first-child) .tree-prefix::after {
+    content: "\a│\a│\a│\a│";
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: pre;
 }
 
 /* ============================================================

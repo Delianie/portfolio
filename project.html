@@ -12,7 +12,6 @@
     <meta name="author" content="Delia Niederberger">
     <meta name="keywords" content="Delia Niederberger, Graphic Design, Portfolio, Branding, Editorial Design, Motion Design">
     <meta name="theme-color" content="#ffffff">
-    <meta name="robots" content="noindex, follow">
 
     <!-- Open Graph -->
     <meta property="og:title" content="Projekte – Delia Niederberger">
@@ -36,6 +35,13 @@
     <link rel="stylesheet" href="assets/css/project.css">
     <link rel="stylesheet" href="assets/css/menu.css">
 
+    <!-- Platzhalter nicht kurz aufblitzen lassen, während ein Projekt lädt -->
+    <script>
+        if (new URLSearchParams(location.search).get("slug")) {
+            document.documentElement.classList.add("project-loading");
+        }
+    </script>
+
 </head>
 
 <body>
@@ -45,11 +51,11 @@
         <button type="button" class="site-header__menu" aria-expanded="false" aria-controls="site-menu">//<span class="site-header__menu-label">menu</span><span class="blink-cursor" aria-hidden="true">_</span></button>
     </header>
 
-    <!-- Platzhalter-Inhalt. Später füllt renderProject(slug) in project.js diese Stelle aus der Tabelle. -->
-    <main class="project" id="project" data-slug="platzhalter">
+    <!-- Platzhalter-Inhalt. project.js ersetzt ihn, wenn es zum Slug in der URL ein Projekt in der Tabelle gibt. -->
+    <main class="project" id="project">
 
         <section class="project__intro">
-            <h1 class="project__label"><span class="project__label-prefix" aria-hidden="true">┌─ </span>Projektseiten//</h1>
+            <h1 class="project__label"><span class="project__label-prefix" aria-hidden="true">┌─ </span><span class="project__title">Projektseiten//</span></h1>
             <div class="project__text">
                 <p>Du bist hier ein bisschen zu früh.<br>Diese Seite ist momentan noch ein Platzhalter. Ich bin gerade dabei, meine Projekte aufzubereiten und nach und nach mehr über die Ideen, Prozesse und kleinen Details dahinter zu zeigen.</p>
                 <p>Schau später nochmal vorbei. :)</p>

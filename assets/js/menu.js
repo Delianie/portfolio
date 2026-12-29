@@ -186,7 +186,7 @@ async function buildProjectRows(closeMenu) {
 
         let content;
 
-        if (PROJECT_LINKS_ENABLED) {
+        if (PROJECT_LINKS_ENABLED && project.online) {
             content = createLink(`project.html?slug=${project.slug}`, label, closeMenu);
         } else {
             const span = document.createElement("span");
@@ -360,6 +360,10 @@ function isCurrentPage(href) {
         return file === "" ? "index.html" : file;
     };
 
-    return normalize(target.pathname) === normalize(window.location.pathname);
+    // project.html zeigt je nach Slug ein anderes Projekt
+    const slug = url => new URLSearchParams(url.search).get("slug");
+
+    return normalize(target.pathname) === normalize(window.location.pathname)
+        && slug(target) === slug(window.location);
 
 }

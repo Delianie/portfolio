@@ -1,0 +1,117 @@
+{
+  "media/blickwechsel/web/01.webp": {
+    "hash": "861b9e1776146d117d8f823522177c184d0febaf",
+    "width": 1600,
+    "height": 1067
+  },
+  "media/blickwechsel/web/03.webp": {
+    "hash": "365e510c83a41df7cecaa8b3190b3053130952b2",
+    "width": 1131,
+    "height": 1600
+  },
+  "media/blickwechsel/web/04.webp": {
+    "hash": "785cbfd945d1f3e3e92e0afe8e781a179093e1f8",
+    "width": 1600,
+    "height": 1200
+  },
+  "media/blickwechsel/web/05.webp": {
+    "hash": "c2c6e17dc445e39e4dcac92580920edc855aaefa",
+    "width": 1600,
+    "height": 1200
+  },
+  "media/blickwechsel/web/06.webp": {
+    "hash": "77cae2d3fdd45f85b96bbd25652b5ebb4052b1a0",
+    "width": 1600,
+    "height": 1200
+  },
+  "media/blickwechsel/web/07.webp": {
+    "hash": "8aa2966e68f490a109db4cda0be6e943840c64da",
+    "width": 1600,
+    "height": 1200
+  },
+  "media/blickwechsel/web/08.webp": {
+    "hash": "1decb646fc51421bd62fa289a4ff9c27f0ac612a",
+    "width": 1600,
+    "height": 1200
+  },
+  "media/london/web/01.webp": {
+    "hash": "80fc75680a45674c4218f2d1791c57911c56a311",
+    "width": 1600,
+    "height": 1066
+  },
+  "media/london/web/02.webp": {
+    "hash": "df158c15fb82ed7b6442ebcc8d8949b8583f6368",
+    "width": 1600,
+    "height": 1200
+  },
+  "media/london/web/03.webp": {
+    "hash": "764a7cff60833b5130b8457559b45e88a724be24",
+    "width": 1600,
+    "height": 1200
+  },
+  "media/london/web/04.webp": {
+    "hash": "89d98bea44d3989700767ccec3bfadf29e30e417",
+    "width": 1600,
+    "height": 1067
+  },
+  "media/london/web/05.webp": {
+    "hash": "778dc3b441a6e6abe806bd0f38ebe1ab7659a022",
+    "width": 1600,
+    "height": 1067
+  },
+  "media/london/web/06.webp": {
+    "hash": "05c948a6937d0257edae187818beb6cfce205de5",
+    "width": 1600,
+    "height": 1200
+  },
+  "media/london/web/07.webp": {
+    "hash": "ea892982e4b5da10db7fca185c64ca602cba946a",
+    "width": 1600,
+    "height": 1200
+  },
+  "media/london/web/08.webp": {
+    "hash": "9374bef3c99cb990c9302c26895f3299c3a955f4",
+    "width": 1600,
+    "height": 1200
+  },
+  "media/london/web/09.webp": {
+    "hash": "7fdd929835294019459012cba412f4f50f9c7812",
+    "width": 1600,
+    "height": 1200
+  },
+  "media/london/web/10.webp": {
+    "hash": "fd5d57e0777165b28bb030cf2f94a06fecf6ade9",
+    "width": 1600,
+    "height": 1200
+  },
+  "media/nuoto/web/01.webp": {
+    "hash": "e0ef26d099797954b0f20c3cd9564e007b8df831",
+    "width": 1600,
+    "height": 1132
+  },
+  "media/nuoto/web/02.webp": {
+    "hash": "ff2f1647332e05a76eefd3de09d7e84c082cd600",
+    "width": 1600,
+    "height": 1202
+  },
+  "media/kampagne/web/01.webp": {
+    "hash": "4b19007ccb2ad9aa82fa1c0bc87f357bd8c70456",
+    "width": 1279,
+    "height": 1600
+  },
+  "media/kampagne/web/02.webp": {
+    "hash": "c79d0776ccb08e9339f0001f85d13ac461680d6c",
+    "width": 1000,
+    "height": 750
+  },
+  "media/kampagne/web/06.webp": {
+    "hash": "3e11b443a3cc2b5652a63e0aaad5ec232863d0e4",
+    "width": 1131,
+    "height": 1600
+  },
+  "media/bumbo/web/01.webp": {
+    "hash": "861b9e1776146d117d8f823522177c184d0febaf",
+    "width": 1600,
+    "height": 1067
+  }
+}
