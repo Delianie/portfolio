@@ -12,28 +12,35 @@ const CLICK_MAX_MOVE = 6;
    EINSTELLUNGEN
 ============================================================ */
 
-// Wie stark das Bild IM Rahmen ganz am Rand gezoomt ist (0.07 = 7 %).
+// Wie stark das Bild IM Rahmen ganz am Rand gezoomt ist (0.04 = 4 %).
 // In der Mitte ist es immer ganz und in Originalgrösse zu sehen.
 // Rahmen und Linien bleiben gerade.
-const ZOOM_DESKTOP = 0.07;
-const ZOOM_PHONE = 0.035;
+const ZOOM_DESKTOP = 0.04;
+const ZOOM_PHONE = 0.02;
 
 // Bremsen: Anteil der Geschwindigkeit, der pro Bild (1/60 s) übrig bleibt.
 // Näher bei 1 = gleitet länger nach.
-const FRICTION = 0.991;
+const FRICTION = 0.992;
 
-// Leichtigkeit: Weg pro Scroll-Pixel. 1 = normale Seite, 40 = sehr leicht.
-const WHEEL_DISTANCE = 40;
+// Leichtigkeit: Weg pro Scroll-Pixel. 1 = normale Seite, 75 = sehr leicht.
+const WHEEL_DISTANCE = 75;
 
 // Schwung beim Loslassen nach dem Ziehen. 1 = so schnell wie die Hand.
-const FLING = 4;
+const FLING = 6;
 
 // So viele Bilder gleitet eine Pfeiltaste weiter.
-const KEY_SLIDES = 5;
+const KEY_SLIDES = 6;
 
 // Weiches Tempolimit: So lange (Sekunden) braucht ein Punkt mindestens
 // von einem Fensterrand zum andern.
-const MIN_CROSSING_TIME = 0.36;
+const MIN_CROSSING_TIME = 0.25;
+
+// Wie weich neuer Schwung einsetzt: Anteil, der pro 1/60 s ankommt.
+// 1 = sofort und ruckartig, kleiner = weicher.
+const IMPULSE_EASE = 0.25;
+
+// Unter diesem Tempo (px pro 1/60 s) steht der Slider still.
+const REST_VELOCITY = 0.02;
 
 // Desktop-Raster: Zeilenhöhe = Bildbreite * 13 / 144.
 // Damit sind A, B und D ohne Beschnitt genau 8, 9 und 18 Zeilen hoch.
@@ -136,6 +143,9 @@ const slider = {
     position: 0,
     velocity: 0,
 
+    // Schwung, der noch weich dazukommt
+    impulse: 0,
+
     // Grösste Bewegung (px) seit dem letzten Drücken, für die Klick-Erkennung
     dragDistance: 0,
 
@@ -211,10 +221,10 @@ const slider = {
             this.cross = height;
         }
 
-        // Auf ganze Bildschirmpixel gerundet, damit zwischen den Bildern keine
-        // Haarlinien aufblitzen und die Unterkante genau auf der Linie sitzt
+        // Ein Pixel Überlappung, damit zwischen den Bildern keine Haarlinien
+        // aufblitzen. Die Unterkante sitzt auf der gerundeten Linie.
         const dpr = window.devicePixelRatio || 1;
-        const along = Math.ceil(this.slot * dpr) / dpr;
+        const along = this.slot + 1;
 
         this.slides.forEach(slide => {
             const format = slide.dataset.format;
@@ -242,37 +252,33 @@ const slider = {
         return Math.round(n * this.unit * dpr) / dpr;
     },
 
-    // Text auf die Linien setzen: am Desktop stehen beide Wörter auf je einer
-    // Linie, auf dem Handy beginnt der Text an einer senkrechten Linie.
+    // Text auf eine Linie setzen. Auf dem Handy beginnt er an einer
+    // senkrechten Linie, dort hat es nur für zwei kurze Zeilen Platz.
     placePrompt() {
 
         if (!this.prompt) return;
 
-        const words = Array.from(this.prompt.children);
-
         if (this.direction === "vertical") {
             this.prompt.style.left = `${this.lineAt(PHONE_PROMPT_COL)}px`;
-            words.forEach(word => { word.style.top = ""; });
+            this.prompt.style.top = "";
             return;
         }
 
         this.prompt.style.left = "";
 
-        const lastRow = Math.max(
+        const row = Math.max(
             MIN_ROWS - 1,
             Math.floor((this.cross - PROMPT_MARGIN) / this.unit)
         );
 
-        words.forEach((word, i) => {
-            // Leeres Element auf der Grundlinie, um deren Höhe im Wort zu messen
-            const marker = document.createElement("span");
-            marker.style.display = "inline-block";
-            word.appendChild(marker);
-            const baseline = marker.getBoundingClientRect().bottom - word.getBoundingClientRect().top;
-            marker.remove();
+        // Leeres Element auf der Grundlinie, um deren Höhe im Text zu messen
+        const marker = document.createElement("span");
+        marker.style.display = "inline-block";
+        this.prompt.appendChild(marker);
+        const baseline = marker.getBoundingClientRect().bottom - this.prompt.getBoundingClientRect().top;
+        marker.remove();
 
-            word.style.top = `${this.lineAt(lastRow - (words.length - 1 - i)) - Math.round(baseline)}px`;
-        });
+        this.prompt.style.top = `${this.lineAt(row) - Math.round(baseline)}px`;
 
     },
 
@@ -288,19 +294,16 @@ const slider = {
         return (this.half * 2) / (MIN_CROSSING_TIME * 60);
     },
 
-    // Schwung dazugeben. Je näher am Tempolimit, desto weniger kommt dazu,
-    // so läuft es weich ins Limit statt hart anzustossen.
+    // Schwung dazugeben. Er wird in animate() weich ins Tempo gemischt.
     push(amount) {
-        if (amount * this.velocity < 0) {
-            // Gegenrichtung: zügig, aber weich abbremsen
-            this.velocity *= 0.6;
-        } else {
-            amount *= 1 - Math.min(1, Math.abs(this.velocity) / this.maxVelocity);
-        }
-        this.setVelocity(this.velocity + amount);
+        if (amount * this.impulse < 0) this.impulse = 0;
+        // Gegenrichtung: zügig, aber weich abbremsen
+        if (amount * this.velocity < 0) this.velocity *= 0.75;
+        this.impulse += amount;
     },
 
     setVelocity(velocity) {
+        this.impulse = 0;
         const max = this.maxVelocity;
         this.velocity = Math.max(-max, Math.min(max, velocity));
     },
@@ -313,19 +316,26 @@ const slider = {
             : 1;
         this.lastFrameTime = now;
 
+        // Je näher am Tempolimit, desto weniger kommt dazu: weich statt mit Anschlag
+        const part = this.impulse * (1 - Math.pow(1 - IMPULSE_EASE, frames));
+        const room = part * this.velocity > 0
+            ? 1 - Math.min(1, Math.abs(this.velocity) / this.maxVelocity)
+            : 1;
+        this.impulse -= part;
+        this.velocity += Math.max(-this.maxVelocity, Math.min(this.maxVelocity, part)) * room;
+
         this.position += this.velocity * frames;
         this.velocity *= Math.pow(FRICTION, frames);
+        if (Math.abs(this.velocity) < REST_VELOCITY && Math.abs(this.impulse) < REST_VELOCITY) this.velocity = 0;
 
         if (this.setSize > 0) {
             this.position = ((this.position % this.setSize) + this.setSize) % this.setSize;
         }
 
-        const dpr = window.devicePixelRatio || 1;
-        const rounded = Math.round(this.position * dpr) / dpr;
-
-        if (rounded !== this.lastDrawn) {
-            this.lastDrawn = rounded;
-            this.draw(rounded);
+        // Bewusst nicht auf ganze Pixel gerundet: sonst ruckelt das langsame Ausgleiten
+        if (this.position !== this.lastDrawn) {
+            this.lastDrawn = this.position;
+            this.draw(this.position);
         }
 
         requestAnimationFrame(() => this.animate());
@@ -335,7 +345,8 @@ const slider = {
     draw(position) {
 
         const horizontal = this.direction === "horizontal";
-        const dpr = window.devicePixelRatio || 1;
+        // Bilder schon ausserhalb des Fensters bereitstellen, sonst stockt es beim Auftauchen
+        const ahead = this.half + this.slot * 2;
 
         this.slides.forEach((slide, i) => {
 
@@ -344,11 +355,12 @@ const slider = {
             const wrap = this.setSize / 2;
             u = ((u + this.slot / 2 + wrap) % this.setSize + this.setSize) % this.setSize - wrap - this.slot / 2;
 
-            const visible = u + this.slot > -this.half - 1 && u < this.half + 1;
-            slide.style.visibility = visible ? "visible" : "hidden";
+            const visible = u + this.slot > -ahead && u < ahead;
+            const visibility = visible ? "visible" : "hidden";
+            if (slide.style.visibility !== visibility) slide.style.visibility = visibility;
             if (!visible) return;
 
-            const start = Math.round((u + this.half) * dpr) / dpr;
+            const start = u + this.half;
             slide.style.transform = horizontal
                 ? `translate3d(${start}px,0,0)`
                 : `translate3d(0,${start}px,0)`;
@@ -431,7 +443,7 @@ const slider = {
             lastCoord = coord;
             lastTime = performance.now();
             flingVelocity = 0;
-            this.velocity = 0;
+            this.setVelocity(0);
         };
 
         const move = coord => {

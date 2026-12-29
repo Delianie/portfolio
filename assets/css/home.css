@@ -121,15 +121,14 @@ body {
 /* ============================================================
    SCROLL + CLICK
    Gleiche Grösse wie der Text auf den anderen Seiten (14px).
-   slider.js setzt die Wörter genau auf die Linien.
+   slider.js setzt den Text genau auf eine Linie.
 ============================================================ */
 
 #scroll-prompt {
     position: fixed;
     top: 0;
     left: 50%;
-    width: 7ch;
-    margin-left: -3.5ch;
+    margin-left: -8ch; /* halbe Textlänge */
     z-index: 10;
 
     font-family: "Fragment Mono", monospace;
@@ -140,21 +139,14 @@ body {
     white-space: nowrap;
 }
 
-#scroll-prompt > span {
-    position: absolute;
-    left: 0;
-}
-
 body.mobile-portrait #scroll-prompt {
     top: 50%;
-    width: auto;
     margin-left: 0;
     transform: translateY(-50%);
     font-size: 12px;
 }
 
 body.mobile-portrait #scroll-prompt > span {
-    position: static;
     display: block;
 }
 
